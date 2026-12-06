@@ -151,12 +151,21 @@ jobs:
             ghcr.io/${REPO_LOWER}:latest \
             alembic upgrade head
 
+          # ── LLM pela serverScripts (sessão de serviço) ───────────────────
+          # Com SCRIPTS_SERVICES_URL, o modelo é alcançado pela entrada local da
+          # VM exec: o nome dela não tem registro público, então vai por --add-host.
+          SCRIPTS_HOST_ARG=""
+          if [ -n "${{ vars.SCRIPTS_LOCAL_HOST }}" ]; then
+            SCRIPTS_HOST_ARG="--add-host=${{ vars.SCRIPTS_LOCAL_HOST }}:${{ vars.SCRIPTS_LOCAL_ADDR }}"
+          fi
+
           sudo docker run -d --name trem-api \
             --label app=trem-api \
             --label project=trem \
             -p 127.0.0.1:1${{ vars.API_PORT }}:${{ vars.CONTAINER_PORT }} \
             --restart=unless-stopped \
             --network=trem-network \
+            \${SCRIPTS_HOST_ARG} \
             -e DATABASE_URL="\${DB_URL}" \
             -e API_PORT="${{ vars.API_PORT }}" \
             -e API_URL="${{ vars.API_URL }}" \
@@ -172,6 +181,10 @@ jobs:
             -e EMAIL_SMTP_PASSWORD="${{ secrets.EMAIL_SMTP_PASSWORD }}" \
             -e LLM_API_URL="http://trem-llm:8080" \
             -e LLM_API_KEY="${{ secrets.LLM_API_KEY }}" \
+            -e SCRIPTS_SERVICES_URL="${{ vars.SCRIPTS_SERVICES_URL }}" \
+            -e SCRIPTS_TOKEN_URL="${{ vars.SCRIPTS_TOKEN_URL }}" \
+            -e SCRIPTS_CLIENT_ID="${{ vars.SCRIPTS_CLIENT_ID }}" \
+            -e SCRIPTS_CLIENT_SECRET="${{ secrets.SCRIPTS_CLIENT_SECRET }}" \
             -e SCRAPER_API_URL="http://linkedinho:8080" \
             -e SCRAPER_API_KEY="${{ secrets.SCRAPER_API_KEY }}" \
             ghcr.io/${REPO_LOWER}:latest
