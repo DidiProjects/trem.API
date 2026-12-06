@@ -14,7 +14,8 @@ from app.api.v1.dependencies import require_permission
 from app.domain.entities.permission import TremPermission
 from app.core.config import get_settings
 from app.domain.entities.api_client import Principal
-from app.infrastructure.http.llm_client import LlmApiError, LlmClient
+from app.infrastructure.http.llm_client import LlmApiError
+from app.infrastructure.http.llm_service_client import llm_client
 
 logger = logging.getLogger(__name__)
 
@@ -63,8 +64,6 @@ class LlmQueue:
 
 _queue = LlmQueue()
 
-_WAKE_BODY = {"messages": [{"role": "user", "content": "ping"}], "max_tokens": 1, "stream": False}
-
 
 class LlmWarmup:
     """
@@ -95,7 +94,7 @@ class LlmWarmup:
 
     async def _wake(self) -> None:
         try:
-            await LlmClient().chat(_WAKE_BODY)
+            await llm_client().wake()
         except LlmApiError as e:
             logger.warning("llm warmup failed status=%d", e.status_code)
         finally:
@@ -218,7 +217,7 @@ class LlmJobs:
         try:
             async with _queue.admitted():
                 job.status = JobStatus.RUNNING
-                client = LlmClient()
+                client = llm_client()
                 if _warmup.in_progress or await client.is_sleeping():
                     _warmup.start()
                     await _warmup.wait()
@@ -265,7 +264,7 @@ async def chat_completions(
     status = 500
     result = None
     try:
-        client = LlmClient()
+        client = llm_client()
         if _warmup.in_progress or await client.is_sleeping():
             _warmup.start()
             status = 503
@@ -294,7 +293,7 @@ async def submit_job(
     A sleeping model is woken inside the job instead of answering 503.
     """
     try:
-        LlmClient()  # fails fast with 503 when LLM_API_URL is not configured
+        llm_client()  # fails fast with 503 when the LLM is not configured
     except LlmApiError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
     return _jobs.submit(principal.id, body, get_settings()).body()
@@ -312,7 +311,7 @@ async def get_job(
 @router.get("/health")
 async def llm_health(_: Principal = Depends(ai)):
     try:
-        client = LlmClient()
+        client = llm_client()
         if not await client.health_check():
             raise HTTPException(status_code=503, detail="LLM unavailable")
         if _warmup.in_progress:
