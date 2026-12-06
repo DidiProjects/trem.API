@@ -6,6 +6,10 @@ from app.core.config import get_settings
 from app.core.exceptions import AppException
 
 
+# The smallest real inference: loads the model when trem-llm is asleep.
+WAKE_BODY = {"messages": [{"role": "user", "content": "ping"}], "max_tokens": 1, "stream": False}
+
+
 class LlmApiError(AppException):
     # Messages never carry upstream bodies: prompts and completions are personal data.
     def __init__(self, detail: str, status_code: int = 502):
@@ -54,6 +58,9 @@ class LlmClient:
         if resp.status_code != 200:
             raise LlmApiError(f"LLM error ({resp.status_code})", status_code=502)
         return bool(resp.json().get("is_sleeping"))
+
+    async def wake(self) -> None:
+        await self.chat(WAKE_BODY)
 
     async def chat(self, body: dict) -> Any:
         try:

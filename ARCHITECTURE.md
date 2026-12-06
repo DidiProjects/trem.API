@@ -83,7 +83,8 @@ app/
 │   │   └── models.py            # Modelos ORM SQLAlchemy (UserModel, etc.)
 │   ├── http/
 │   │   ├── airline_client.py    # Cliente HTTP p/ API aérea na rede Docker
-│   │   └── llm_client.py        # Cliente HTTP p/ o modelo (trem-llm)
+│   │   ├── llm_client.py        # Cliente HTTP p/ o modelo (trem-llm)
+│   │   └── llm_service_client.py # O modelo como sessão de serviço da serverScripts
 │   └── email/
 │       └── smtp_client.py       # Cliente SMTP reutilizável
 │
@@ -351,6 +352,21 @@ fala com `http://trem-llm:8080` usando `LLM_API_KEY`; nada do chamador é repass
   Com o modelo dormindo, o job espera o aquecimento em vez de responder 503. Job
   terminado guarda o resultado (dado pessoal) por `LLM_JOB_TTL_SECONDS` (1 h); jobs se
   perdem se o processo reiniciar.
+- **Sessão de serviço da serverScripts** (com `SCRIPTS_SERVICES_URL`; plano do serverScripts.INFRA,
+  5.10): no lugar do `trem-llm`, o modelo roda numa sessão do serviço `trem-ia` na VM exec, e a
+  trem-api fala com ele só pelo repasse da serverScripts.API
+  (`/v1/services/{id}/http/v1/chat/completions`), com token de *client credentials* do authentik
+  (`SCRIPTS_TOKEN_URL`, `SCRIPTS_CLIENT_ID`, `SCRIPTS_CLIENT_SECRET`). "Dormindo" é não haver
+  sessão aberta; acordar é abrir uma (`LLM_SERVICE_NAME` por `LLM_SERVICE_MINUTES`) e esperar até
+  `running`. A plataforma escolhe a opção do serviço (GPU livre ou núcleos) e os recursos. A
+  espera na fila não tem limite: num dia cheio os núcleos podem só sobrar horas depois, e os jobs
+  esperam com ela, com a previsão da plataforma em `expected_start` (no `GET /llm/jobs/{id}` e na
+  resposta `warming_up`). Só a carga do modelo, depois da fila, tem limite
+  (`LLM_SERVICE_START_TIMEOUT`). A
+  plataforma encerra a sessão ociosa ou no fim do período; a próxima chamada abre outra
+  (`ServiceLlmClient`, `app/infrastructure/http/llm_service_client.py`). A entrada é a local da
+  VM (`https://<LOCAL_HOST>:8444`), com o nome por `--add-host` no deploy
+  (`SCRIPTS_LOCAL_HOST`, `SCRIPTS_LOCAL_ADDR`).
 - A aba **AI** da página `/` é um chat sobre os jobs: mostra o estado do modelo e o
   aquecimento (barra estimada por `LLM_WARMUP_SECONDS`), começa a acordá-lo quando o
   usuário digita, e retoma o polling de respostas pendentes após recarregar a página.

@@ -4,6 +4,7 @@ import time
 import uuid
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from enum import StrEnum
 from typing import Optional
 
@@ -14,7 +15,8 @@ from app.api.v1.dependencies import require_permission
 from app.domain.entities.permission import TremPermission
 from app.core.config import get_settings
 from app.domain.entities.api_client import Principal
-from app.infrastructure.http.llm_client import LlmApiError, LlmClient
+from app.infrastructure.http.llm_client import LlmApiError
+from app.infrastructure.http.llm_service_client import expected_start, llm_client
 
 logger = logging.getLogger(__name__)
 
@@ -63,8 +65,6 @@ class LlmQueue:
 
 _queue = LlmQueue()
 
-_WAKE_BODY = {"messages": [{"role": "user", "content": "ping"}], "max_tokens": 1, "stream": False}
-
 
 class LlmWarmup:
     """
@@ -95,7 +95,7 @@ class LlmWarmup:
 
     async def _wake(self) -> None:
         try:
-            await LlmClient().chat(_WAKE_BODY)
+            await llm_client().wake()
         except LlmApiError as e:
             logger.warning("llm warmup failed status=%d", e.status_code)
         finally:
@@ -104,17 +104,22 @@ class LlmWarmup:
     def response(self, expected_seconds: int) -> JSONResponse:
         elapsed = time.monotonic() - (self._since or time.monotonic())
         eta = int(max(expected_seconds - elapsed, 15))  # never tell the client "0"
-        return JSONResponse(
-            status_code=503,
-            headers={"Retry-After": str(eta)},
-            content={
-                "status": "warming_up",
-                "detail": "Model is waking up, retry after the indicated time",
-                "elapsed_seconds": int(elapsed),
-                "eta_seconds": eta,
-                "progress": round(min(elapsed / expected_seconds, 0.95), 2),
-            },
-        )
+        content = {
+            "status": "warming_up",
+            "detail": "Model is waking up, retry after the indicated time",
+            "elapsed_seconds": int(elapsed),
+            "eta_seconds": eta,
+            "progress": round(min(elapsed / expected_seconds, 0.95), 2),
+        }
+        start = expected_start()
+        if start is not None:
+            # Waiting for the platform's cores: the model loads only after they free up.
+            content["expected_start"] = start.isoformat()
+            queued = (start - datetime.now(timezone.utc)).total_seconds()
+            if queued > 0:
+                content["eta_seconds"] = eta = int(queued + expected_seconds)
+                content["progress"] = 0.0
+        return JSONResponse(status_code=503, headers={"Retry-After": str(eta)}, content=content)
 
 
 _warmup = LlmWarmup()
@@ -218,7 +223,7 @@ class LlmJobs:
         try:
             async with _queue.admitted():
                 job.status = JobStatus.RUNNING
-                client = LlmClient()
+                client = llm_client()
                 if _warmup.in_progress or await client.is_sleeping():
                     _warmup.start()
                     await _warmup.wait()
@@ -265,7 +270,7 @@ async def chat_completions(
     status = 500
     result = None
     try:
-        client = LlmClient()
+        client = llm_client()
         if _warmup.in_progress or await client.is_sleeping():
             _warmup.start()
             status = 503
@@ -294,7 +299,7 @@ async def submit_job(
     A sleeping model is woken inside the job instead of answering 503.
     """
     try:
-        LlmClient()  # fails fast with 503 when LLM_API_URL is not configured
+        llm_client()  # fails fast with 503 when the LLM is not configured
     except LlmApiError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
     return _jobs.submit(principal.id, body, get_settings()).body()
@@ -305,14 +310,20 @@ async def get_job(
     job_id: str,
     principal: Principal = Depends(ai),
 ):
-    """Job state: queued, running, done (with `result`) or failed (with `error`)."""
-    return _jobs.get(principal.id, job_id, get_settings().LLM_JOB_TTL_SECONDS).body()
+    """Job state: queued, running, done (with `result`) or failed (with `error`). While the
+    model's session waits for the platform's cores, `expected_start` says when it should start."""
+    job = _jobs.get(principal.id, job_id, get_settings().LLM_JOB_TTL_SECONDS)
+    body = job.body()
+    start = expected_start()
+    if not job.finished and start is not None:
+        body["expected_start"] = start.isoformat()
+    return body
 
 
 @router.get("/health")
 async def llm_health(_: Principal = Depends(ai)):
     try:
-        client = LlmClient()
+        client = llm_client()
         if not await client.health_check():
             raise HTTPException(status_code=503, detail="LLM unavailable")
         if _warmup.in_progress:

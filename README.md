@@ -485,7 +485,9 @@ and the API starts waking it; retry after `Retry-After` seconds:
  "elapsed_seconds": 40, "eta_seconds": 170, "progress": 0.19}
 ```
 
-`eta_seconds` and `progress` are estimates from the measured reload time.
+`eta_seconds` and `progress` are estimates from the measured reload time. When the model runs as
+a serverScripts service session that waits for the platform's cores (a full day), the answer also
+has `expected_start` (ISO 8601), and `eta_seconds` counts from then.
 
 With the OpenAI SDK, send the trem-api key as `X-API-Key` (the SDK's own Bearer is not used):
 
@@ -516,7 +518,9 @@ GET /llm/jobs/{job_id}
 
 `status` is `queued`, `running`, `done` (with `result`, the llama-server response as is)
 or `failed` (with `error`). A sleeping model is woken inside the job, so there is no
-`warming_up` answer here; the job just takes longer. Finished jobs expire after 1 h
+`warming_up` answer here; the job just takes longer. While the model's session waits for the
+platform's cores, which on a full day can take hours, an unfinished job also has
+`expected_start` (ISO 8601). Finished jobs expire after 1 h
 (`LLM_JOB_TTL_SECONDS`) and are lost if the API restarts.
 
 #### LLM Health
