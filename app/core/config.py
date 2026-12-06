@@ -69,16 +69,17 @@ class Settings(BaseSettings):
     # LLM as a serverScripts service session (serverScripts.INFRA plan 5.10). With
     # SCRIPTS_SERVICES_URL set, the model is reached through the serverScripts API's relay
     # instead of LLM_API_URL: a session of LLM_SERVICE_MINUTES is opened when a request finds
-    # none, and the platform ends it when idle. Its local entry, from the physical server:
+    # none, and the platform ends it when idle. The platform picks the option (GPU or cores) and
+    # its resources; on a full day the session waits in its queue for hours, and requests wait
+    # with it. Its local entry, from the physical server:
     # https://<LOCAL_HOST>:8444, with the name mapped to the VM by --add-host.
     SCRIPTS_SERVICES_URL: Optional[str] = None
     SCRIPTS_TOKEN_URL: Optional[str] = None  # authentik's token endpoint (client credentials)
     SCRIPTS_CLIENT_ID: Optional[str] = None
     SCRIPTS_CLIENT_SECRET: Optional[str] = None
-    LLM_SERVICE_IMAGE: str = "trem-ia"
-    LLM_SERVICE_CPUS: int = 18  # the ~65 GB model's memory comes with the cores
+    LLM_SERVICE_NAME: str = "trem-ia"
     LLM_SERVICE_MINUTES: int = 60
-    # Queue wait plus loading the model from the VM's disk; past it, the wake gives up.
+    # Loading the model once the session left the queue; the queue itself has no limit.
     LLM_SERVICE_START_TIMEOUT: int = 2400
     LLM_SERVICE_POLL_SECONDS: int = 10
 

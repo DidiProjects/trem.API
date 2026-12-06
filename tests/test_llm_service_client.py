@@ -6,6 +6,7 @@ a anterior. Usa httpx.MockTransport, como test_llm_client.py.
 """
 
 import json
+from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
 import pytest
@@ -53,6 +54,7 @@ class Platform:
         self.opened = 0
         self.tokens = 0
         self.relay_status = 200
+        self.expected_start: str | None = None
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
@@ -66,7 +68,8 @@ class Platform:
             return httpx.Response(201, json={"id": SESSION, "state": "queued"})
         if request.method == "GET" and url == f"{SCRIPTS}/v1/services/{SESSION}":
             state = self.states.pop(0) if len(self.states) > 1 else self.states[0]
-            return httpx.Response(200, json={"id": SESSION, "state": state})
+            expected = self.expected_start if state == "queued" else None
+            return httpx.Response(200, json={"id": SESSION, "state": state, "expected_start": expected})
         if url == f"{SCRIPTS}/v1/services/{SESSION}/http/v1/chat/completions":
             if self.relay_status != 200:
                 return httpx.Response(self.relay_status, json={"code": "service_not_ready"})
@@ -116,7 +119,7 @@ class TestSession:
         client = _with(platform)
         await client.wake()
         opening = next(r for r in platform.requests if r.method == "POST" and r.url.path == "/v1/services")
-        assert json.loads(opening.content) == {"image": "trem-ia", "cpus": 18, "minutes": 60}
+        assert json.loads(opening.content) == {"service": "trem-ia", "minutes": 60}
         assert platform.opened == 1 and platform.tokens == 1
         assert await client.is_sleeping() is False
 
@@ -148,12 +151,30 @@ class TestSession:
             await _with(platform).wake()
         assert exc.value.status_code == 503
 
-    async def test_a_session_too_slow_to_start_times_out(self, configured):
+    async def test_a_model_too_slow_to_load_times_out(self, configured):
         configured.LLM_SERVICE_START_TIMEOUT = 0
-        platform = Platform(states=("queued",))
+        platform = Platform(states=("queued", "starting"))
         with pytest.raises(LlmApiError) as exc:
             await _with(platform).wake()
         assert exc.value.status_code == 504
+
+    async def test_waiting_in_the_queue_has_no_limit(self, configured):
+        # A full day: the cores free up hours later, and the wake waits for them.
+        configured.LLM_SERVICE_START_TIMEOUT = 0
+        platform = Platform(states=("queued",) * 50 + ("running",))
+        await _with(platform).wake()
+        assert platform.opened == 1
+
+    async def test_the_expected_start_is_kept_while_queued(self, configured):
+        platform = Platform(states=("queued",))
+        platform.expected_start = "2026-12-07T14:30:00+00:00"
+        client = _with(platform)
+        module._session.id = SESSION
+        assert await client.is_sleeping() is True
+        assert module.expected_start() == datetime(2026, 12, 7, 14, 30, tzinfo=timezone.utc)
+        platform.states = ["running"]
+        assert await client.is_sleeping() is False
+        assert module.expected_start() is None
 
     async def test_a_session_gone_between_check_and_chat_is_503_and_forgotten(self, configured):
         platform = Platform(states=("running",))
@@ -185,3 +206,22 @@ class TestToken:
             raise httpx.ConnectError("refused")
 
         assert await _with(down).health_check() is False
+
+
+class TestWarmupAnswer:
+    def test_a_queued_session_tells_when_it_should_start(self):
+        from app.routers import llmRoute
+
+        start = datetime.now(timezone.utc) + timedelta(hours=2)
+        with patch.object(llmRoute, "expected_start", return_value=start):
+            body = json.loads(llmRoute.LlmWarmup().response(210).body)
+        assert body["status"] == "warming_up"
+        assert datetime.fromisoformat(body["expected_start"]) == start
+        assert 7200 <= body["eta_seconds"] <= 7200 + 210
+
+    def test_without_a_queue_the_answer_is_as_before(self):
+        from app.routers import llmRoute
+
+        with patch.object(llmRoute, "expected_start", return_value=None):
+            body = json.loads(llmRoute.LlmWarmup().response(210).body)
+        assert "expected_start" not in body and body["eta_seconds"] == 210

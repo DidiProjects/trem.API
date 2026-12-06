@@ -1702,7 +1702,7 @@
                 }
               ]
             },
-            "description": "Get Job\n\nJob state: queued, running, done (with `result`) or failed (with `error`)."
+            "description": "Get Job\n\nJob state: queued, running, done (with `result`) or failed (with `error`). While the\nmodel's session waits for the platform's cores, `expected_start` says when it should start."
           }
         },
         {

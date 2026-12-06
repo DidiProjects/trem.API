@@ -1,10 +1,14 @@
 """
 The model as a serverScripts service session (serverScripts.INFRA plan 5.10).
 
-trem-api asks the serverScripts API for a session of the trem-ia image and talks to the model only
-through that API's relay. The session is not always open: one is opened when a request finds none,
-it waits in the platform's queue and loads the model ("warming up" here), and the platform ends it
+trem-api asks the serverScripts API for a session of the trem-ia service and talks to the model
+only through that API's relay. The platform picks the option (a GPU one when a GPU is free, else
+the one on cores). The session is not always open: one is opened when a request finds none, it
+waits in the platform's queue and loads the model ("warming up" here), and the platform ends it
 after its period or when idle. A session that ended is simply opened again on the next request.
+
+On a full day the cores may only free up hours later: the wake waits as long as the session is
+queued, and requests wait with it (the platform's expected start is kept for the answers).
 
 Same surface as LlmClient (health_check, is_sleeping, wake, chat), so the routes, the queue and
 the warmup do not change.
@@ -13,6 +17,7 @@ the warmup do not change.
 import asyncio
 import logging
 import time
+from datetime import datetime
 from typing import Any
 
 import httpx
@@ -67,6 +72,8 @@ class ServiceSession:
     def __init__(self) -> None:
         self.id: str | None = None
         self.lock = asyncio.Lock()
+        # While queued: when the platform expects the session to start.
+        self.expected_start: datetime | None = None
 
 
 _tokens = ServiceTokens()
@@ -108,7 +115,9 @@ class ServiceLlmClient:
             return None
         if resp.status_code != 200:
             raise LlmApiError(f"LLM error ({resp.status_code})", status_code=502)
-        state = resp.json().get("state")
+        body = resp.json()
+        state = body.get("state")
+        _session.expected_start = _when(body.get("expected_start")) if state == "queued" else None
         if state not in OPEN_STATES:
             _session.id = None
             return None
@@ -138,25 +147,23 @@ class ServiceLlmClient:
                         http,
                         "POST",
                         "/v1/services",
-                        json={
-                            "image": settings.LLM_SERVICE_IMAGE,
-                            "cpus": settings.LLM_SERVICE_CPUS,
-                            "minutes": settings.LLM_SERVICE_MINUTES,
-                        },
+                        json={"service": settings.LLM_SERVICE_NAME, "minutes": settings.LLM_SERVICE_MINUTES},
                     )
                     if resp.status_code != 201:
                         raise LlmApiError(f"LLM error (open {resp.status_code})", status_code=502)
                     _session.id = resp.json()["id"]
                     logger.info("llm service session opened")
-            deadline = time.monotonic() + settings.LLM_SERVICE_START_TIMEOUT
+            left_queue: float | None = None
             while True:
                 state = await self._state(http)
                 if state == "running":
                     return
                 if state is None:
                     raise LlmApiError("LLM session ended before it was ready", status_code=503)
-                if time.monotonic() > deadline:
-                    raise LlmApiError("LLM did not start in time", status_code=504)
+                if state != "queued":
+                    left_queue = left_queue or time.monotonic()
+                    if time.monotonic() - left_queue > settings.LLM_SERVICE_START_TIMEOUT:
+                        raise LlmApiError("LLM did not start in time", status_code=504)
                 await asyncio.sleep(settings.LLM_SERVICE_POLL_SECONDS)
 
     async def chat(self, body: dict) -> Any:
@@ -177,6 +184,18 @@ class ServiceLlmClient:
         if resp.status_code != 200:
             raise LlmApiError(f"LLM error ({resp.status_code})", status_code=502)
         return resp.json()
+
+
+def _when(value: Any) -> datetime | None:
+    try:
+        return datetime.fromisoformat(value) if isinstance(value, str) else None
+    except ValueError:
+        return None
+
+
+def expected_start() -> datetime | None:
+    """When the platform expects the queued session to start; None when not waiting for it."""
+    return _session.expected_start if _session.id else None
 
 
 def llm_client() -> LlmClient | ServiceLlmClient:
