@@ -77,6 +77,9 @@ class Settings(BaseSettings):
     SCRIPTS_TOKEN_URL: Optional[str] = None  # authentik's token endpoint (client credentials)
     SCRIPTS_CLIENT_ID: Optional[str] = None
     SCRIPTS_CLIENT_SECRET: Optional[str] = None
+    # Signs the platform's webhooks to /internal/serverscripts/events (shown once when the
+    # serverScripts admin registered the client). Unset, the route answers 404.
+    SCRIPTS_CALLBACK_SECRET: Optional[str] = None
     LLM_SERVICE_NAME: str = "trem-ia"
     LLM_SERVICE_MINUTES: int = 60
     # Loading the model once the session left the queue; the queue itself has no limit.
