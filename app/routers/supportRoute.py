@@ -1,9 +1,9 @@
 from fastapi import APIRouter, Depends, Form, HTTPException
 from fastapi.responses import JSONResponse
-from typing import Optional
+
 from app.api.v1.dependencies import get_current_principal
 from app.domain.entities.api_client import Principal
-from app.services.emailService import send_feedback_email, EmailServiceError
+from app.services.emailService import EmailServiceError, send_feedback_email
 
 router = APIRouter()
 
@@ -12,7 +12,7 @@ router = APIRouter()
 async def send_feedback(
     type: str = Form(...),
     message: str = Form(...),
-    email: Optional[str] = Form(None),
+    email: str | None = Form(None),
     _: Principal = Depends(get_current_principal),
 ):
     """
@@ -35,4 +35,4 @@ async def send_feedback(
     except EmailServiceError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erro interno: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Erro interno: {e!s}")

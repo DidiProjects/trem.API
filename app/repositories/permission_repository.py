@@ -1,4 +1,4 @@
-from typing import Iterable, Optional
+from collections.abc import Iterable
 
 from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -29,7 +29,7 @@ class PermissionRepository(BaseRepository):
         )
         return list(result.scalars().all())
 
-    async def get_application(self, slug: str) -> Optional[ApplicationModel]:
+    async def get_application(self, slug: str) -> ApplicationModel | None:
         result = await self._session.execute(select(ApplicationModel).where(ApplicationModel.slug == slug))
         return result.scalar_one_or_none()
 
@@ -45,14 +45,14 @@ class PermissionRepository(BaseRepository):
         )
         return list(result.scalars().all())
 
-    async def create_application(self, slug: str, name: str, description: Optional[str]) -> ApplicationModel:
+    async def create_application(self, slug: str, name: str, description: str | None) -> ApplicationModel:
         application = ApplicationModel(slug=slug, name=name, description=description)
         self._session.add(application)
         await self._session.flush()
         return application
 
     async def create_permission(
-        self, application: ApplicationModel, name: str, description: Optional[str]
+        self, application: ApplicationModel, name: str, description: str | None
     ) -> PermissionModel:
         permission = PermissionModel(application=application, name=name, description=description)
         self._session.add(permission)

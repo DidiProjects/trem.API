@@ -297,9 +297,11 @@ class TestStream:
 
     def test_without_cookie_is_refused(self, orchestrator, stream):
         before = len(stream.handshakes)
-        with pytest.raises(WebSocketDisconnect):
-            with TestClient(app).websocket_connect(
+        with (
+            pytest.raises(WebSocketDisconnect),
+            TestClient(app).websocket_connect(
                 f"{PREFIX}/login/{LOGIN}/websockify", headers={"origin": "http://testserver"}
-            ) as ws:
-                ws.receive_bytes()
+            ) as ws,
+        ):
+            ws.receive_bytes()
         assert len(stream.handshakes) == before

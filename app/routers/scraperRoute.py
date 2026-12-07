@@ -9,9 +9,9 @@ from fastapi import APIRouter, Body, Depends, File, HTTPException, Path, Query, 
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 
 from app.api.v1.dependencies import require_permission
-from app.domain.entities.permission import TremPermission
 from app.core.config import get_settings
 from app.domain.entities.api_client import Principal
+from app.domain.entities.permission import TremPermission
 from app.infrastructure.http.scraper_client import ScraperApiError, ScraperClient, relay
 from app.services.scraperLoginService import VIEWER_TTL_SECONDS, LoginGrants, get_login_grants
 

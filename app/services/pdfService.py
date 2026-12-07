@@ -3,10 +3,12 @@ import re
 import uuid
 import zipfile
 from datetime import datetime
-from typing import List, Literal, Optional
+from typing import Literal
+
 import pikepdf
 import pymupdf as fitz
 from PIL import Image
+
 from app.utils import parse_page_ranges
 
 
@@ -51,7 +53,7 @@ class PdfService:
         return zip_buffer
 
     @staticmethod
-    def merge(contents: List[tuple[str, bytes]]) -> io.BytesIO:
+    def merge(contents: list[tuple[str, bytes]]) -> io.BytesIO:
         output_pdf = pikepdf.new()
 
         for filename, content in contents:
@@ -68,7 +70,7 @@ class PdfService:
         return output
 
     @staticmethod
-    def add_password(content: bytes, user_password: str, owner_password: Optional[str]) -> io.BytesIO:
+    def add_password(content: bytes, user_password: str, owner_password: str | None) -> io.BytesIO:
         pdf = pikepdf.open(io.BytesIO(content))
 
         output = io.BytesIO()
@@ -118,7 +120,7 @@ class PdfService:
 
     @staticmethod
     def convert_to_image(
-        content: bytes, format: Literal["png", "jpeg", "tiff"], dpi: int, pages: Optional[str]
+        content: bytes, format: Literal["png", "jpeg", "tiff"], dpi: int, pages: str | None
     ) -> tuple[io.BytesIO, str, bool]:
         """
         Returns (buffer, extension, is_single_page)
@@ -198,7 +200,7 @@ class PdfService:
         return PdfService._generate_ofx(transactions, bank_id, account_id, account_type)
 
     @staticmethod
-    def extract_text(content: bytes) -> List[dict]:
+    def extract_text(content: bytes) -> list[dict]:
         pdf = fitz.open(stream=content, filetype="pdf")
 
         pages_text = []
@@ -209,7 +211,7 @@ class PdfService:
         return pages_text
 
     @staticmethod
-    def _extract_transactions_from_text(text: str) -> List[dict]:
+    def _extract_transactions_from_text(text: str) -> list[dict]:
         lines = text.split("\n")
         current_year = datetime.now().year
 
@@ -247,7 +249,7 @@ class PdfService:
         return transactions
 
     @staticmethod
-    def _parse_zoop_format(lines: List[str], current_year: int) -> List[dict]:
+    def _parse_zoop_format(lines: list[str], current_year: int) -> list[dict]:
         transactions = []
         clean_lines = [l.strip() for l in lines if l.strip()]
         i = 0
@@ -284,7 +286,7 @@ class PdfService:
         return transactions
 
     @staticmethod
-    def _try_parse_transaction(line: str, current_year: int) -> Optional[dict]:
+    def _try_parse_transaction(line: str, current_year: int) -> dict | None:
         patterns = [
             (r"^(\d{2}/\d{2}/\d{4})\s+(.+?)\s+(-?)R\$\s*([\d.]+,\d{2})\s*$", "%d/%m/%Y", True),
             (r"^(\d{2}/\d{2}/\d{4})\s+(.+?)\s+R\$\s*(-?[\d.]+,\d{2})\s*$", "%d/%m/%Y", False),
@@ -326,7 +328,7 @@ class PdfService:
         return None
 
     @staticmethod
-    def _generate_ofx(transactions: List[dict], bank_id: str, account_id: str, account_type: str) -> str:
+    def _generate_ofx(transactions: list[dict], bank_id: str, account_id: str, account_type: str) -> str:
         now = datetime.now()
         start_date = min(t["date"] for t in transactions) if transactions else now
         end_date = max(t["date"] for t in transactions) if transactions else now

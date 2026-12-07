@@ -1,5 +1,4 @@
 from datetime import datetime
-from typing import Optional
 
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -29,7 +28,7 @@ class ApiClientRepository(BaseRepository, IApiClientRepository):
     def __init__(self, session: AsyncSession):
         super().__init__(session)
 
-    async def get_by_key_hash(self, key_hash: str) -> Optional[ApiClient]:
+    async def get_by_key_hash(self, key_hash: str) -> ApiClient | None:
         """Caminho quente: roda em toda request autenticada por API key."""
         result = await self._session.execute(
             select(ApiClientModel).where(ApiClientModel.key_hash == key_hash)
@@ -37,7 +36,7 @@ class ApiClientRepository(BaseRepository, IApiClientRepository):
         orm = result.scalar_one_or_none()
         return _to_entity(orm) if orm else None
 
-    async def get_by_id(self, client_id: str) -> Optional[ApiClient]:
+    async def get_by_id(self, client_id: str) -> ApiClient | None:
         cid = _as_uuid(client_id)
         if cid is None:
             return None
@@ -45,7 +44,7 @@ class ApiClientRepository(BaseRepository, IApiClientRepository):
         orm = result.scalar_one_or_none()
         return _to_entity(orm) if orm else None
 
-    async def get_active_by_name(self, name: str, user_id: Optional[str]) -> Optional[ApiClient]:
+    async def get_active_by_name(self, name: str, user_id: str | None) -> ApiClient | None:
         owner = ApiClientModel.user_id == _as_uuid(user_id) if user_id else ApiClientModel.user_id.is_(None)
         result = await self._session.execute(
             select(ApiClientModel).where(
@@ -76,9 +75,9 @@ class ApiClientRepository(BaseRepository, IApiClientRepository):
         name: str,
         key_hash: str,
         permission_ids: list[str],
-        description: Optional[str] = None,
-        user_id: Optional[str] = None,
-        key_hint: Optional[str] = None,
+        description: str | None = None,
+        user_id: str | None = None,
+        key_hint: str | None = None,
     ) -> ApiClient:
         ids = [i for i in (_as_uuid(p) for p in permission_ids) if i]
         permissions = (

@@ -1,22 +1,19 @@
-from fastapi import APIRouter, Depends, File, UploadFile, Form, HTTPException
-from fastapi.responses import StreamingResponse, JSONResponse
-from starlette.background import BackgroundTask
-import tempfile
-import os
-import io
 import base64
-from typing import List
+import os
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi.responses import JSONResponse, StreamingResponse
+
 from app.api.v1.dependencies import require_permission
-from app.domain.entities.permission import TremPermission
 from app.domain.entities.api_client import Principal
+from app.domain.entities.permission import TremPermission
 from app.services.imageService import (
-    images_to_pdf,
-    convert_image,
+    ImageServiceError,
     compress_image,
+    convert_image,
+    images_to_pdf,
     validate_image_file,
     validate_output_format,
-    ImageServiceError,
-    IMAGE_EXTENSIONS,
 )
 
 router = APIRouter()
@@ -33,7 +30,7 @@ def cleanup_files(*paths):
 
 @router.post("/to-pdf")
 async def images_to_pdf_endpoint(
-    files: List[UploadFile] = File(...),
+    files: list[UploadFile] = File(...),
     layout: str = Form("single"),
     images_per_page: int = Form(4),
     _: Principal = Depends(require_permission(TremPermission.FILE_EDITOR)),
@@ -59,13 +56,13 @@ async def images_to_pdf_endpoint(
         return StreamingResponse(
             pdf_buffer,
             media_type="application/pdf",
-            headers={"Content-Disposition": f"attachment; filename=images_converted.pdf"},
+            headers={"Content-Disposition": "attachment; filename=images_converted.pdf"},
         )
 
     except ImageServiceError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erro interno: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Erro interno: {e!s}")
 
 
 @router.post("/convert")
@@ -109,7 +106,7 @@ async def convert_image_endpoint(
     except HTTPException:
         raise  # já é um erro de cliente — não remapear para 500
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erro interno: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Erro interno: {e!s}")
 
 
 @router.post("/compress")
@@ -183,7 +180,7 @@ async def compress_image_endpoint(
     except HTTPException:
         raise  # já é um erro de cliente — não remapear para 500
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erro interno: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Erro interno: {e!s}")
 
 
 @router.post("/compress/info")
@@ -240,4 +237,4 @@ async def compress_image_info_endpoint(
     except ImageServiceError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erro interno: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Erro interno: {e!s}")

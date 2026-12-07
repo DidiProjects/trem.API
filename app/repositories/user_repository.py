@@ -1,5 +1,4 @@
 import uuid
-from typing import Optional, Union
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -10,7 +9,7 @@ from app.infrastructure.database.models import UserModel, user_permissions
 from app.repositories.base import BaseRepository
 
 
-def _as_uuid(value: Union[str, uuid.UUID, None]) -> Optional[uuid.UUID]:
+def _as_uuid(value: str | uuid.UUID | None) -> uuid.UUID | None:
     """
     Converte o id textual usado nas camadas superiores em uuid.UUID.
 
@@ -40,35 +39,33 @@ class UserRepository(BaseRepository, IUserRepository):
     def __init__(self, session: AsyncSession):
         super().__init__(session)
 
-    async def get_by_id(self, user_id: str) -> Optional[User]:
+    async def get_by_id(self, user_id: str) -> User | None:
         uid = _as_uuid(user_id)
         if uid is None:
             return None
         orm = (await self._session.execute(select(UserModel).where(UserModel.id == uid))).scalar_one_or_none()
         return _to_entity(orm) if orm else None
 
-    async def get_by_username(self, username: str) -> Optional[User]:
+    async def get_by_username(self, username: str) -> User | None:
         orm = (
             await self._session.execute(select(UserModel).where(UserModel.username == username))
         ).scalar_one_or_none()
         return _to_entity(orm) if orm else None
 
-    async def get_by_email(self, email: str) -> Optional[User]:
+    async def get_by_email(self, email: str) -> User | None:
         result = await self._session.execute(
             select(UserModel).where(func.lower(UserModel.email) == email.lower())
         )
         orm = result.scalar_one_or_none()
         return _to_entity(orm) if orm else None
 
-    async def create(self, username: str, email: Optional[str] = None) -> User:
+    async def create(self, username: str, email: str | None = None) -> User:
         orm = UserModel(username=username, email=email, permissions=[])
         self._session.add(orm)
         await self._session.flush()
         return _to_entity(orm)
 
-    async def replace_permissions(
-        self, user_id: str, permission_ids: list, granted_by: Optional[str]
-    ) -> None:
+    async def replace_permissions(self, user_id: str, permission_ids: list, granted_by: str | None) -> None:
         """Keeps the grant date of permissions the user already had; only new ones get granted_by."""
         uid = _as_uuid(user_id)
         wanted = {_as_uuid(p) for p in permission_ids}

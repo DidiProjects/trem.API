@@ -1,12 +1,4 @@
 import io
-import pytest
-from fastapi.testclient import TestClient
-
-from app.main import app
-from app.api.v1.dependencies import get_current_user
-from app.infrastructure.database.connection import get_db
-from tests.conftest import make_mock_user, mock_get_db
-
 
 # ---------------------------------------------------------------------------
 # PDF Routes

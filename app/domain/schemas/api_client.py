@@ -1,5 +1,4 @@
 from datetime import datetime
-from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -21,8 +20,8 @@ class ApiClientCreate(BaseModel):
         min_length=1,
         description='Chaves "<aplicação>:<permissão>", ex: trem:ai',
     )
-    description: Optional[str] = Field(default=None, max_length=500)
-    user_id: Optional[str] = Field(
+    description: str | None = Field(default=None, max_length=500)
+    user_id: str | None = Field(
         default=None,
         description="Dono da chave. As permissões precisam estar entre as dele; sem dono, é chave de serviço",
     )
@@ -40,12 +39,12 @@ class ApiClientResponse(BaseModel):
 
     id: str
     name: str
-    description: Optional[str]
+    description: str | None
     permissions: list[str]
-    user_id: Optional[str]
-    key_hint: Optional[str] = None
+    user_id: str | None
+    key_hint: str | None = None
     revoked: bool
-    last_used_at: Optional[datetime]
+    last_used_at: datetime | None
     created_at: datetime
 
 
@@ -66,14 +65,14 @@ class OwnApiKeyCreate(BaseModel):
     name: str = Field(
         min_length=1, max_length=50, pattern=CLIENT_NAME_PATTERN, description="Ex: notebook, script-backup"
     )
-    permissions: Optional[list[str]] = Field(
+    permissions: list[str] | None = Field(
         default=None, description="Subconjunto das suas permissões trem:*; ausente = todas elas"
     )
-    description: Optional[str] = Field(default=None, max_length=500)
+    description: str | None = Field(default=None, max_length=500)
 
     @field_validator("permissions")
     @classmethod
-    def validate_permissions(cls, v: Optional[list[str]]) -> Optional[list[str]]:
+    def validate_permissions(cls, v: list[str] | None) -> list[str] | None:
         if v is None:
             return v
         for key in v:
@@ -86,11 +85,11 @@ class OwnApiKeyResponse(BaseModel):
 
     id: str
     name: str
-    description: Optional[str]
+    description: str | None
     permissions: list[str]
-    key_hint: Optional[str]
+    key_hint: str | None
     revoked: bool
-    last_used_at: Optional[datetime]
+    last_used_at: datetime | None
     created_at: datetime
 
 
@@ -102,7 +101,7 @@ class OwnApiKeyCreatedResponse(OwnApiKeyResponse):
 class MeResponse(BaseModel):
     id: str
     username: str
-    email: Optional[str]
+    email: str | None
     permissions: list[str]
     api_keys_active: int
     api_keys_limit: int

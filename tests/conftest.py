@@ -1,7 +1,7 @@
 import io
 import os
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest.mock import MagicMock
 
 # ---------------------------------------------------------------------------
@@ -27,23 +27,22 @@ os.environ.update(
     }
 )
 
-import pikepdf  # noqa: E402
-import pymupdf as fitz  # noqa: E402
-import pytest  # noqa: E402
-from fastapi.testclient import TestClient  # noqa: E402
-from sqlalchemy import event  # noqa: E402
-from sqlalchemy.ext.asyncio import (  # noqa: E402
+import pikepdf
+import pymupdf as fitz
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import event
+from sqlalchemy.ext.asyncio import (
     AsyncSession,
     async_sessionmaker,
     create_async_engine,
 )
-from sqlalchemy.pool import StaticPool  # noqa: E402
+from sqlalchemy.pool import StaticPool
 
-from app.core.config import get_settings  # noqa: E402
+from app.core.config import get_settings
 
 get_settings.cache_clear()
 
-from app.main import app  # noqa: E402
 from app.api.v1.dependencies import (  # noqa: E402
     authenticated_user_or_none,
     get_current_user,
@@ -57,11 +56,11 @@ from app.infrastructure.database.models import (  # noqa: E402
     PermissionModel,
     UserModel,
 )
+from app.main import app  # noqa: E402
 from app.services.transcriptionService import (  # noqa: E402
     TranscriptionJobs,
     get_transcription_jobs,
 )
-
 
 # ---------------------------------------------------------------------------
 # DB mock — evita conexão real com PostgreSQL nos testes de rota
@@ -152,8 +151,8 @@ def make_mock_user(permissions: tuple[str, ...] = (TremPermission.FILE_EDITOR.va
         username="testuser",
         email="test@example.com",
         permissions=list(permissions),
-        created_at=datetime.now(timezone.utc),
-        updated_at=datetime.now(timezone.utc),
+        created_at=datetime.now(UTC),
+        updated_at=datetime.now(UTC),
     )
 
 

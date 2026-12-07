@@ -2,7 +2,6 @@ import re
 from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
-from typing import Optional
 
 # The key "<application>:<permission>" is what tokens, principals and the admin API carry:
 # a permission only means something inside its application, and "ai" in one app must never
@@ -37,7 +36,7 @@ class Application:
     id: str
     slug: str
     name: str
-    description: Optional[str]
+    description: str | None
     created_at: datetime
 
 
@@ -46,7 +45,7 @@ class Permission:
     id: str
     application: str
     name: str
-    description: Optional[str]
+    description: str | None
     created_at: datetime
 
     @property

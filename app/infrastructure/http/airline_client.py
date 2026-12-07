@@ -1,5 +1,5 @@
 import logging
-from typing import Any, Optional
+from typing import Any
 
 import httpx
 
@@ -48,10 +48,10 @@ class AirlineApiClient:
         except Exception:
             return False
 
-    async def get(self, path: str, params: Optional[dict] = None) -> Any:
+    async def get(self, path: str, params: dict | None = None) -> Any:
         return await self._request("GET", path, params=params)
 
-    async def post(self, path: str, json: Optional[dict] = None) -> Any:
+    async def post(self, path: str, json: dict | None = None) -> Any:
         return await self._request("POST", path, json=json)
 
     async def _request(self, method: str, path: str, **kwargs) -> Any:

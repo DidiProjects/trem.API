@@ -1,6 +1,7 @@
 import io
 import os
 from typing import Literal
+
 from PIL import Image
 from pillow_heif import register_heif_opener
 

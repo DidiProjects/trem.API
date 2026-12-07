@@ -1,31 +1,39 @@
 import io
 import zipfile
+
 import pytest
+
 from app.services import PdfService
-from app.services.videoService import (
-    validate_cut_input as validate_video_cut_input,
-    VideoServiceError,
-    VIDEO_EXTENSIONS,
+from app.services.audioService import (
+    AUDIO_EXTENSIONS,
+    SUPPORTED_EXTENSIONS,
+    SUPPORTED_LANGUAGES,
+    AudioServiceError,
+    validate_transcription_input,
+)
+from app.services.audioService import (
+    VIDEO_EXTENSIONS as AUDIO_VIDEO_EXTENSIONS,
 )
 from app.services.audioService import (
     validate_cut_input as validate_audio_cut_input,
-    validate_transcription_input,
-    AudioServiceError,
-    AUDIO_EXTENSIONS,
-    VIDEO_EXTENSIONS as AUDIO_VIDEO_EXTENSIONS,
-    SUPPORTED_EXTENSIONS,
-    SUPPORTED_LANGUAGES,
 )
 from app.services.imageService import (
-    validate_image_file,
-    validate_output_format,
-    is_svg,
-    convert_image,
-    compress_image,
-    images_to_pdf,
-    ImageServiceError,
     IMAGE_EXTENSIONS,
     OUTPUT_FORMATS,
+    ImageServiceError,
+    compress_image,
+    convert_image,
+    images_to_pdf,
+    is_svg,
+    validate_image_file,
+    validate_output_format,
+)
+from app.services.videoService import (
+    VIDEO_EXTENSIONS,
+    VideoServiceError,
+)
+from app.services.videoService import (
+    validate_cut_input as validate_video_cut_input,
 )
 
 
@@ -331,8 +339,6 @@ class TestTransactionParsing:
             "Transferência",
             "-R$ 200,00",
         ]
-
-        from datetime import datetime
 
         result = PdfService._parse_zoop_format(lines, 2026)
 

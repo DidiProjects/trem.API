@@ -1,5 +1,4 @@
 import hashlib
-from typing import Optional
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -16,7 +15,7 @@ def permission_key(slug: str) -> str:
     return f"{HUB_APP}:{slug}"
 
 
-def logo_path(service: HubServiceModel) -> Optional[str]:
+def logo_path(service: HubServiceModel) -> str | None:
     if not service.logo_version:
         return None
     return f"/hub/services/{service.slug}/logo?v={service.logo_version}"
@@ -65,7 +64,7 @@ class HubService:
         return service
 
     async def create(
-        self, slug: str, name: str, description: Optional[str], url: Optional[str], enabled: bool
+        self, slug: str, name: str, description: str | None, url: str | None, enabled: bool
     ) -> HubServiceModel:
         application = await self._permissions.get_application(HUB_APP)
         if application is None:
@@ -93,7 +92,7 @@ class HubService:
                 if field in ("name", "enabled") and changes[field] is None:
                     continue
                 setattr(service, field, changes[field])
-        if "name" in changes and changes["name"]:
+        if changes.get("name"):
             service.permission.description = changes["name"]
         await self._services.save()
         return service

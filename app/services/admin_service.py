@@ -1,5 +1,3 @@
-from typing import Optional
-
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -19,7 +17,7 @@ class AdminService:
         apps = await self._permissions.list_applications()
         return [(a, await self._permissions.permissions_of(a.id)) for a in apps]
 
-    async def create_application(self, slug: str, name: str, description: Optional[str]):
+    async def create_application(self, slug: str, name: str, description: str | None):
         if await self._permissions.get_application(slug):
             raise ConflictError(f"Aplicação '{slug}' já existe")
         return await self._permissions.create_application(slug, name, description)
@@ -30,7 +28,7 @@ class AdminService:
             raise ConflictError("A aplicação trem não pode ser removida")
         await self._permissions.delete(application)
 
-    async def create_permission(self, slug: str, name: str, description: Optional[str]):
+    async def create_permission(self, slug: str, name: str, description: str | None):
         application = await self._application(slug)
         try:
             async with self._session.begin_nested():

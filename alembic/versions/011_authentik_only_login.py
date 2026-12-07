@@ -13,16 +13,16 @@ Create Date: 2026-11-22 00:00:00.000000
 
 """
 
-from typing import Sequence, Union
+from collections.abc import Sequence
 
 import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision: str = "011"
-down_revision: Union[str, None] = "010"
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | None = "010"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 _STATUSES = ("blocked", "active", "suspended", "pending_verification", "pending_approval", "rejected")
 # Not an argon2 hash: no password matches it (trem.API's marker for authentik accounts).

@@ -8,13 +8,13 @@ cascade e os índices declarados.
 import uuid
 
 import pytest
-from sqlalchemy import inspect, select
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from app.domain.entities.permission import TremPermission
 from app.infrastructure.database.models import (
-    Base,
     ApplicationModel,
+    Base,
     PermissionModel,
     UserModel,
     user_permissions,

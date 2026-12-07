@@ -1,13 +1,15 @@
-from fastapi import APIRouter, Depends, File, UploadFile, Form, HTTPException
-from fastapi.responses import FileResponse, JSONResponse
-from starlette.background import BackgroundTask
-import tempfile
 import os
 import shutil
+import tempfile
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi.responses import FileResponse
+from starlette.background import BackgroundTask
+
 from app.api.v1.dependencies import require_permission
-from app.domain.entities.permission import TremPermission
 from app.domain.entities.api_client import Principal
-from app.services.videoService import cut_video, validate_cut_input, VideoServiceError
+from app.domain.entities.permission import TremPermission
+from app.services.videoService import VideoServiceError, cut_video, validate_cut_input
 
 router = APIRouter()
 
@@ -67,4 +69,4 @@ async def movie_cut(
         raise HTTPException(status_code=e.status_code, detail=e.message)
     except Exception as e:
         cleanup_files(temp_in_path, temp_out_path)
-        raise HTTPException(status_code=500, detail=f"Erro interno: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Erro interno: {e!s}")

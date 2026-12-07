@@ -1,7 +1,6 @@
 import hashlib
 import secrets
-from datetime import datetime, timezone
-from typing import Optional
+from datetime import UTC, datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -16,7 +15,6 @@ from app.domain.entities.user import User
 from app.repositories.api_client_repository import ApiClientRepository
 from app.repositories.permission_repository import PermissionRepository
 from app.repositories.user_repository import UserRepository
-
 
 # "trem_" plus four random characters: recognisable, and far too short to guess the rest from.
 KEY_HINT_LENGTH = len(API_KEY_PREFIX) + 4
@@ -65,8 +63,8 @@ class ApiClientService:
         self,
         name: str,
         permissions: list[str],
-        description: Optional[str] = None,
-        user_id: Optional[str] = None,
+        description: str | None = None,
+        user_id: str | None = None,
     ) -> tuple[ApiClient, str]:
         """
         Cria o cliente e devolve (cliente, chave_em_claro).
@@ -102,7 +100,7 @@ class ApiClientService:
         )
         return client, raw_key
 
-    async def authenticate(self, raw_key: str) -> Optional[ApiClient]:
+    async def authenticate(self, raw_key: str) -> ApiClient | None:
         """
         Resolve uma chave crua em cliente ativo, ou None.
 
@@ -125,13 +123,13 @@ class ApiClientService:
                 return None
             client.permissions = sorted(set(client.permissions) & set(owner.permissions))
 
-        await self._repo.touch_last_used(client.id, datetime.now(timezone.utc))
+        await self._repo.touch_last_used(client.id, datetime.now(UTC))
         return client
 
     # --- Keys a user manages for themselves ---
 
     async def create_own_key(
-        self, owner: User, name: str, permissions: Optional[list[str]], description: Optional[str] = None
+        self, owner: User, name: str, permissions: list[str] | None, description: str | None = None
     ) -> tuple[ApiClient, str]:
         """
         A key of this API (trem:*), within the owner's own permissions and never admin:

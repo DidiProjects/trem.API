@@ -1,6 +1,4 @@
-import io
-import pytest
-from app.utils.security import validate_file_type, validate_file_size, sanitize_filename, get_file_hash
+from app.utils.security import get_file_hash, sanitize_filename, validate_file_size, validate_file_type
 
 
 class TestValidateFileType:

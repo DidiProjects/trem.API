@@ -1,8 +1,8 @@
-import smtplib
 import os
-from email.mime.text import MIMEText
-from email.mime.multipart import MIMEMultipart
+import smtplib
 from datetime import datetime
+from email.mime.multipart import MIMEMultipart
+from email.mime.text import MIMEText
 
 
 class EmailServiceError(Exception):
@@ -105,6 +105,6 @@ Enviado automaticamente via TREM API
     except smtplib.SMTPAuthenticationError:
         raise EmailServiceError("Falha na autenticação SMTP", status_code=503)
     except smtplib.SMTPException as e:
-        raise EmailServiceError(f"Erro ao enviar email: {str(e)}", status_code=503)
+        raise EmailServiceError(f"Erro ao enviar email: {e!s}", status_code=503)
     except Exception as e:
-        raise EmailServiceError(f"Erro inesperado: {str(e)}", status_code=500)
+        raise EmailServiceError(f"Erro inesperado: {e!s}", status_code=500)

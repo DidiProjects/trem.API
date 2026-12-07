@@ -1,12 +1,10 @@
-from typing import Optional
-
 # NIST SP 800-63B: length is what makes a password strong; composition rules ("one
 # uppercase, one digit") push people to predictable patterns like "Senha@123".
 PASSWORD_MIN_LENGTH = 12
 PASSWORD_MAX_LENGTH = 128
 
 
-def check_password(password: str, username: Optional[str] = None, email: Optional[str] = None) -> str:
+def check_password(password: str, username: str | None = None, email: str | None = None) -> str:
     """Returns the password or raises ValueError with the reason, in the user's language."""
     if len(password) < PASSWORD_MIN_LENGTH:
         raise ValueError(f"A senha deve ter no mínimo {PASSWORD_MIN_LENGTH} caracteres")

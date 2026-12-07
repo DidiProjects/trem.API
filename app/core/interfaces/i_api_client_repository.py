@@ -1,19 +1,18 @@
 from abc import ABC, abstractmethod
 from datetime import datetime
-from typing import Optional
 
 from app.domain.entities.api_client import ApiClient
 
 
 class IApiClientRepository(ABC):
     @abstractmethod
-    async def get_by_key_hash(self, key_hash: str) -> Optional[ApiClient]: ...
+    async def get_by_key_hash(self, key_hash: str) -> ApiClient | None: ...
 
     @abstractmethod
-    async def get_by_id(self, client_id: str) -> Optional[ApiClient]: ...
+    async def get_by_id(self, client_id: str) -> ApiClient | None: ...
 
     @abstractmethod
-    async def get_active_by_name(self, name: str, user_id: Optional[str]) -> Optional[ApiClient]: ...
+    async def get_active_by_name(self, name: str, user_id: str | None) -> ApiClient | None: ...
 
     @abstractmethod
     async def create(
@@ -21,8 +20,8 @@ class IApiClientRepository(ABC):
         name: str,
         key_hash: str,
         permission_ids: list[str],
-        description: Optional[str] = None,
-        user_id: Optional[str] = None,
+        description: str | None = None,
+        user_id: str | None = None,
     ) -> ApiClient: ...
 
     @abstractmethod

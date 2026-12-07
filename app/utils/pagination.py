@@ -1,8 +1,7 @@
-from typing import List
 from fastapi import HTTPException
 
 
-def parse_page_ranges(pages: str, total_pages: int) -> List[int]:
+def parse_page_ranges(pages: str, total_pages: int) -> list[int]:
     result = []
     for part in pages.split(","):
         part = part.strip()

@@ -95,12 +95,14 @@ class TestCreateUpload:
         assert _leftovers(jobs) == []
 
     def test_rejects_when_disk_cannot_hold_the_file(self, jobs):
-        with patch(
-            "app.services.transcriptionService.shutil.disk_usage",
-            return_value=SimpleNamespace(free=5),
+        with (
+            patch(
+                "app.services.transcriptionService.shutil.disk_usage",
+                return_value=SimpleNamespace(free=5),
+            ),
+            pytest.raises(TranscriptionJobError) as exc,
         ):
-            with pytest.raises(TranscriptionJobError) as exc:
-                jobs.create_upload(OWNER, "video.mp4", 10, None)
+            jobs.create_upload(OWNER, "video.mp4", 10, None)
         assert exc.value.status_code == 507
         assert _leftovers(jobs) == []
 

@@ -1,5 +1,6 @@
-from moviepy import VideoFileClip
 import os
+
+from moviepy import VideoFileClip
 
 VIDEO_EXTENSIONS = {".mp4", ".avi", ".mov", ".mkv", ".webm", ".wmv", ".flv", ".m4v"}
 
@@ -81,7 +82,7 @@ def cut_video(input_path: str, start: float, end: float, output_path: str) -> st
     except VideoServiceError:
         raise
     except Exception as e:
-        raise VideoServiceError(f"Erro ao processar vídeo: {str(e)}", status_code=500)
+        raise VideoServiceError(f"Erro ao processar vídeo: {e!s}", status_code=500)
 
     finally:
         if subclip:

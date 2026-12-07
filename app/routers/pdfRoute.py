@@ -1,14 +1,16 @@
 import io
-from typing import List, Literal, Optional
+from typing import Literal
+
+import pikepdf
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
-import pikepdf
+
 from app.api.v1.dependencies import require_permission
-from app.domain.entities.permission import TremPermission
 from app.domain.entities.api_client import Principal
+from app.domain.entities.permission import TremPermission
 from app.services import PdfService
-from app.utils import safe_filename, get_output_filename
-from app.utils.security import validate_pdf_upload, sanitize_filename
+from app.utils import get_output_filename, safe_filename
+from app.utils.security import sanitize_filename, validate_pdf_upload
 
 router = APIRouter()
 
@@ -24,7 +26,7 @@ async def split_pdf(
     try:
         output, _ = PdfService.split(content, pages)
     except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Error processing PDF: {str(e)}")
+        raise HTTPException(status_code=400, detail=f"Error processing PDF: {e!s}")
 
     return StreamingResponse(
         output,
@@ -44,7 +46,7 @@ async def extract_pages(
     try:
         zip_buffer = PdfService.extract_pages(content)
     except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Error processing PDF: {str(e)}")
+        raise HTTPException(status_code=400, detail=f"Error processing PDF: {e!s}")
 
     output_name = sanitize_filename(file.filename).rsplit(".", 1)[0] + "-extracted.zip"
     return StreamingResponse(
@@ -56,7 +58,7 @@ async def extract_pages(
 
 @router.post("/merge")
 async def merge_pdfs(
-    files: List[UploadFile] = File(...),
+    files: list[UploadFile] = File(...),
     _: Principal = Depends(require_permission(TremPermission.FILE_EDITOR)),
 ):
     if len(files) < 2:
@@ -73,7 +75,7 @@ async def merge_pdfs(
     try:
         output = PdfService.merge(contents)
     except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Error processing PDF: {str(e)}")
+        raise HTTPException(status_code=400, detail=f"Error processing PDF: {e!s}")
 
     first_name = sanitize_filename(files[0].filename).rsplit(".", 1)[0]
     return StreamingResponse(
@@ -87,7 +89,7 @@ async def merge_pdfs(
 async def add_password(
     file: UploadFile = File(...),
     user_password: str = Form(...),
-    owner_password: Optional[str] = Form(None),
+    owner_password: str | None = Form(None),
     _: Principal = Depends(require_permission(TremPermission.FILE_EDITOR)),
 ):
     content = await validate_pdf_upload(file)
@@ -95,7 +97,7 @@ async def add_password(
     try:
         output = PdfService.add_password(content, user_password, owner_password)
     except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Error processing PDF: {str(e)}")
+        raise HTTPException(status_code=400, detail=f"Error processing PDF: {e!s}")
 
     return StreamingResponse(
         output,
@@ -119,7 +121,7 @@ async def remove_password(
     except pikepdf.PasswordError:
         raise HTTPException(status_code=400, detail="Incorrect password")
     except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Error processing PDF: {str(e)}")
+        raise HTTPException(status_code=400, detail=f"Error processing PDF: {e!s}")
 
     return StreamingResponse(
         output,
@@ -139,7 +141,7 @@ async def pdf_info(
     try:
         return PdfService.get_info(content, sanitize_filename(file.filename))
     except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Error processing PDF: {str(e)}")
+        raise HTTPException(status_code=400, detail=f"Error processing PDF: {e!s}")
 
 
 @router.post("/convert-to-image")
@@ -147,7 +149,7 @@ async def convert_to_image(
     file: UploadFile = File(...),
     format: Literal["png", "jpeg", "tiff"] = Form("png"),
     dpi: int = Form(150),
-    pages: Optional[str] = Form(None),
+    pages: str | None = Form(None),
     _: Principal = Depends(require_permission(TremPermission.FILE_EDITOR)),
 ):
     if dpi < 72 or dpi > 600:
@@ -158,7 +160,7 @@ async def convert_to_image(
     try:
         buffer, ext, is_single, page_num, mime_type = PdfService.convert_to_image(content, format, dpi, pages)
     except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Error processing PDF: {str(e)}")
+        raise HTTPException(status_code=400, detail=f"Error processing PDF: {e!s}")
 
     base_name = sanitize_filename(file.filename).rsplit(".", 1)[0]
     if is_single:
@@ -186,7 +188,7 @@ async def convert_to_ofx(
     try:
         ofx_content = PdfService.convert_to_ofx(content, bank_id, account_id, account_type)
     except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Error processing PDF: {str(e)}")
+        raise HTTPException(status_code=400, detail=f"Error processing PDF: {e!s}")
 
     if not ofx_content:
         raise HTTPException(
@@ -211,6 +213,6 @@ async def extract_text(
     try:
         pages_text = PdfService.extract_text(content)
     except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Error processing PDF: {str(e)}")
+        raise HTTPException(status_code=400, detail=f"Error processing PDF: {e!s}")
 
     return {"filename": sanitize_filename(file.filename), "total_pages": len(pages_text), "pages": pages_text}

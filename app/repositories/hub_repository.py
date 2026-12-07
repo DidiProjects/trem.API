@@ -1,5 +1,3 @@
-from typing import Optional
-
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -27,7 +25,7 @@ class HubRepository(BaseRepository):
         )
         return list(result.scalars().unique().all())
 
-    async def get(self, slug: str) -> Optional[HubServiceModel]:
+    async def get(self, slug: str) -> HubServiceModel | None:
         result = await self._session.execute(self._select().where(PermissionModel.name == slug))
         return result.scalars().unique().one_or_none()
 

@@ -1,16 +1,16 @@
 import asyncio
 import math
-import os
 import shutil
 import threading
 import time
 import uuid
+from collections.abc import AsyncIterator
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from enum import StrEnum
 from functools import lru_cache
 from pathlib import Path
-from typing import AsyncIterator, BinaryIO, Optional
+from typing import BinaryIO
 
 from app.core.config import get_settings
 from app.services.audioService import AudioServiceError, transcribe, validate_transcription_input
@@ -37,7 +37,7 @@ class Upload:
     id: str
     owner_id: str
     ext: str
-    language: Optional[str]
+    language: str | None
     size: int
     part_size: int
     touched_at: float
@@ -56,9 +56,9 @@ class Job:
     id: str
     owner_id: str
     status: JobStatus = JobStatus.QUEUED
-    result: Optional[dict] = None
-    error: Optional[str] = None
-    finished_at: Optional[float] = None
+    result: dict | None = None
+    error: str | None = None
+    finished_at: float | None = None
 
     @property
     def finished(self) -> bool:
@@ -102,7 +102,7 @@ class TranscriptionJobs:
         shutil.rmtree(self._dir(item_id), ignore_errors=True)
 
     @staticmethod
-    def _validate(filename: str, language: Optional[str]) -> str:
+    def _validate(filename: str, language: str | None) -> str:
         try:
             return validate_transcription_input(filename, language)
         except AudioServiceError as e:
@@ -110,7 +110,7 @@ class TranscriptionJobs:
 
     # -- chunked upload ----------------------------------------------------
 
-    def create_upload(self, owner_id: str, filename: str, size: int, language: Optional[str]) -> Upload:
+    def create_upload(self, owner_id: str, filename: str, size: int, language: str | None) -> Upload:
         ext = self._validate(filename, language)
         if size <= 0:
             raise TranscriptionJobError("File size must be greater than zero")
@@ -191,7 +191,7 @@ class TranscriptionJobs:
 
     # -- single request ----------------------------------------------------
 
-    def submit_file(self, owner_id: str, filename: str, language: Optional[str], source: BinaryIO) -> Job:
+    def submit_file(self, owner_id: str, filename: str, language: str | None, source: BinaryIO) -> Job:
         ext = self._validate(filename, language)
         job = Job(id=uuid.uuid4().hex, owner_id=owner_id)
         self.root.mkdir(parents=True, exist_ok=True)
@@ -209,7 +209,7 @@ class TranscriptionJobs:
 
     # -- jobs --------------------------------------------------------------
 
-    def _run(self, job: Job, input_path: Path, language: Optional[str]) -> None:
+    def _run(self, job: Job, input_path: Path, language: str | None) -> None:
         job.status = JobStatus.RUNNING
         status = JobStatus.FAILED
         try:
@@ -262,7 +262,7 @@ async def sweep_periodically(jobs: TranscriptionJobs, interval_seconds: float) -
         jobs.sweep()
 
 
-@lru_cache()
+@lru_cache
 def get_transcription_jobs() -> TranscriptionJobs:
     settings = get_settings()
     return TranscriptionJobs(

@@ -11,9 +11,9 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
+from app.domain.entities.permission import TremPermission
 from app.infrastructure.database.connection import get_db
 from app.infrastructure.database.models import ApplicationModel, Base, PermissionModel, UserModel
-from app.domain.entities.permission import TremPermission
 from app.main import app
 from tests.authentik_tokens import admin_token
 

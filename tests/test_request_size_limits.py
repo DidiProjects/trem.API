@@ -1,7 +1,6 @@
 import asyncio
 import io
 import json
-import typing
 
 import pytest
 from fastapi import FastAPI, File, UploadFile
@@ -154,7 +153,7 @@ class TestBodySizeLimitMiddleware:
         )
 
         @mini.post("/doc")
-        async def doc(files: typing.List[UploadFile] = File(...)):
+        async def doc(files: list[UploadFile] = File(...)):
             return {"count": len(files)}
 
         @mini.post("/media/cut")

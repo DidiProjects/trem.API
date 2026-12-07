@@ -1,7 +1,6 @@
-import io
 import hashlib
-from typing import Optional
-from fastapi import UploadFile, HTTPException
+
+from fastapi import HTTPException, UploadFile
 
 MAGIC_BYTES = {
     "pdf": [b"%PDF"],

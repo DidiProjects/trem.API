@@ -217,12 +217,14 @@ class TestTranscribe:
         video = tmp_path / "v.mp4"
         video.write_bytes(b"fake")
 
-        with patch(
-            "app.services.audioService.VideoFileClip",
-            return_value=_clip(has_audio=False),
+        with (
+            patch(
+                "app.services.audioService.VideoFileClip",
+                return_value=_clip(has_audio=False),
+            ),
+            pytest.raises(AudioServiceError) as exc,
         ):
-            with pytest.raises(AudioServiceError) as exc:
-                transcribe(str(video))
+            transcribe(str(video))
         assert "trilha de áudio" in exc.value.message
 
     def test_audio_only_mp4_skips_video_decoding(self, model, tmp_path):

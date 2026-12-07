@@ -1,6 +1,5 @@
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Optional
 
 
 @dataclass
@@ -10,7 +9,7 @@ class User:
 
     id: str
     username: str
-    email: Optional[str]
+    email: str | None
     permissions: list[str]  # keys "<application>:<permission>"
     created_at: datetime
     updated_at: datetime

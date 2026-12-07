@@ -1,5 +1,3 @@
-from typing import Optional
-
 from fastapi import APIRouter, Depends, File, Query, Response, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -67,9 +65,7 @@ async def catalog(
 
 
 @router.get("/services/{slug}/logo", response_class=Response)
-async def logo(
-    slug: str, v: Optional[str] = Query(None), db: AsyncSession = Depends(get_db, scope="function")
-):
+async def logo(slug: str, v: str | None = Query(None), db: AsyncSession = Depends(get_db, scope="function")):
     """Public, for <img>: a logo reveals nothing the catalog's front page would not."""
     service = await _run(HubService(db).get(slug))
     if not service.logo:

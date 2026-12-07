@@ -6,7 +6,7 @@ O repositório roda contra SQLite real; a autorização roda via HTTP.
 """
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -159,7 +159,7 @@ class TestApiClientRepository:
 
     async def test_touch_last_used(self, repo, seeded_permissions):
         client = await self._create(repo, seeded_permissions)
-        await repo.touch_last_used(client.id, datetime.now(timezone.utc))
+        await repo.touch_last_used(client.id, datetime.now(UTC))
         assert (await repo.get_by_id(client.id)).last_used_at is not None
 
     async def test_name_is_unique(self, db_session, repo, seeded_permissions):
@@ -368,7 +368,7 @@ class TestPrincipal:
             permissions=[profile],
             revoked=False,
             last_used_at=None,
-            created_at=datetime.now(timezone.utc),
+            created_at=datetime.now(UTC),
         )
 
     def test_from_client(self):
@@ -442,7 +442,7 @@ def _api_client(profile=TremPermission.FILE_EDITOR.value, name="flight-api"):
         permissions=[profile],
         revoked=False,
         last_used_at=None,
-        created_at=datetime.now(timezone.utc),
+        created_at=datetime.now(UTC),
     )
 
 

@@ -1,6 +1,7 @@
 import os
 import tempfile
-from moviepy import VideoFileClip, AudioFileClip
+
+from moviepy import AudioFileClip, VideoFileClip
 from moviepy.video.io.ffmpeg_reader import ffmpeg_parse_infos
 
 _whisper_model = None
@@ -126,7 +127,7 @@ def cut_audio(input_path: str, start: float, end: float, output_path: str) -> st
     except AudioServiceError:
         raise
     except Exception as e:
-        raise AudioServiceError(f"Erro ao processar áudio: {str(e)}", status_code=500)
+        raise AudioServiceError(f"Erro ao processar áudio: {e!s}", status_code=500)
 
     finally:
         if subclip:
@@ -241,7 +242,7 @@ def transcribe(input_path: str, language: str = None, work_dir: str = None) -> d
     except AudioServiceError:
         raise
     except Exception as e:
-        raise AudioServiceError(f"Erro ao transcrever: {str(e)}", status_code=500)
+        raise AudioServiceError(f"Erro ao transcrever: {e!s}", status_code=500)
 
     finally:
         if clip:

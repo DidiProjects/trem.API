@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import (
     Boolean,
@@ -24,7 +24,7 @@ from sqlalchemy.types import TIMESTAMP
 
 
 def _now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class Base(DeclarativeBase):
@@ -76,7 +76,7 @@ class ApplicationModel(Base):
         TIMESTAMP(timezone=True), nullable=False, default=_now, server_default=func.now()
     )
 
-    permissions: Mapped[list["PermissionModel"]] = relationship(
+    permissions: Mapped[list[PermissionModel]] = relationship(
         "PermissionModel", back_populates="application", cascade="all, delete-orphan"
     )
 
@@ -100,7 +100,7 @@ class PermissionModel(Base):
         TIMESTAMP(timezone=True), nullable=False, default=_now, server_default=func.now()
     )
 
-    application: Mapped["ApplicationModel"] = relationship(
+    application: Mapped[ApplicationModel] = relationship(
         "ApplicationModel", back_populates="permissions", lazy="joined"
     )
 
@@ -133,7 +133,7 @@ class UserModel(Base):
         server_default=func.now(),
     )
 
-    permissions: Mapped[list["PermissionModel"]] = relationship(
+    permissions: Mapped[list[PermissionModel]] = relationship(
         "PermissionModel",
         secondary=user_permissions,
         primaryjoin=lambda: UserModel.id == user_permissions.c.user_id,
@@ -195,7 +195,7 @@ class ApiClientModel(Base):
         TIMESTAMP(timezone=True), nullable=False, default=_now, server_default=func.now()
     )
 
-    permissions: Mapped[list["PermissionModel"]] = relationship(
+    permissions: Mapped[list[PermissionModel]] = relationship(
         "PermissionModel", secondary=api_client_permissions, lazy="selectin"
     )
 
@@ -230,7 +230,7 @@ class HubServiceModel(Base):
         TIMESTAMP(timezone=True), nullable=False, default=_now, onupdate=_now, server_default=func.now()
     )
 
-    permission: Mapped["PermissionModel"] = relationship("PermissionModel", lazy="joined")
+    permission: Mapped[PermissionModel] = relationship("PermissionModel", lazy="joined")
 
     @property
     def slug(self) -> str:

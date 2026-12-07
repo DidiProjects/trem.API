@@ -6,12 +6,11 @@ a anterior. Usa httpx.MockTransport, como test_llm_client.py.
 """
 
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from unittest.mock import patch
 
-import pytest
-
 import httpx
+import pytest
 
 from app.core.config import Settings, get_settings
 from app.infrastructure.http import llm_service_client as module
@@ -172,7 +171,7 @@ class TestSession:
         client = _with(platform)
         module._session.id = SESSION
         assert await client.is_sleeping() is True
-        assert module.expected_start() == datetime(2026, 12, 7, 14, 30, tzinfo=timezone.utc)
+        assert module.expected_start() == datetime(2026, 12, 7, 14, 30, tzinfo=UTC)
         platform.states = ["running"]
         assert await client.is_sleeping() is False
         assert module.expected_start() is None
@@ -231,7 +230,7 @@ class TestWarmupAnswer:
     def test_a_queued_session_tells_when_it_should_start(self):
         from app.routers import llmRoute
 
-        start = datetime.now(timezone.utc) + timedelta(hours=2)
+        start = datetime.now(UTC) + timedelta(hours=2)
         with patch.object(llmRoute, "expected_start", return_value=start):
             body = json.loads(llmRoute.LlmWarmup().response(210).body)
         assert body["status"] == "warming_up"

@@ -2,8 +2,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.dependencies import require_admin
-from app.domain.entities.user import User
 from app.core.exceptions import AppException
+from app.domain.entities.user import User
 from app.domain.schemas.api_client import (
     ApiClientCreate,
     ApiClientCreatedResponse,

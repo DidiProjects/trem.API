@@ -4,17 +4,16 @@ import time
 import uuid
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import StrEnum
-from typing import Optional
 
 from fastapi import APIRouter, Body, Depends, HTTPException
 from fastapi.responses import JSONResponse
 
 from app.api.v1.dependencies import require_permission
-from app.domain.entities.permission import TremPermission
 from app.core.config import get_settings
 from app.domain.entities.api_client import Principal
+from app.domain.entities.permission import TremPermission
 from app.infrastructure.http.llm_client import LlmApiError
 from app.infrastructure.http.llm_service_client import expected_start, llm_client
 
@@ -115,7 +114,7 @@ class LlmWarmup:
         if start is not None:
             # Waiting for the platform's cores: the model loads only after they free up.
             content["expected_start"] = start.isoformat()
-            queued = (start - datetime.now(timezone.utc)).total_seconds()
+            queued = (start - datetime.now(UTC)).total_seconds()
             if queued > 0:
                 content["eta_seconds"] = eta = int(queued + expected_seconds)
                 content["progress"] = 0.0
@@ -176,9 +175,9 @@ class LlmJob:
     id: str
     owner_id: str
     status: JobStatus = JobStatus.QUEUED
-    result: Optional[dict] = None
-    error: Optional[str] = None
-    finished_at: Optional[float] = None
+    result: dict | None = None
+    error: str | None = None
+    finished_at: float | None = None
 
     @property
     def finished(self) -> bool:

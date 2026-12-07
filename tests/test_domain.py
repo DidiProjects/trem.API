@@ -5,10 +5,9 @@ São as regras que rodam antes de qualquer I/O — validação de entrada,
 serialização de saída e a semântica de status/perfil.
 """
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
-from pydantic import ValidationError
 
 from app.core.exceptions import (
     AppException,
@@ -20,7 +19,6 @@ from app.core.exceptions import (
 from app.domain.entities.permission import Permission, TremPermission, split_permission_key
 from app.domain.schemas.common import ErrorResponse, MessageResponse, PaginatedResponse
 from tests.conftest import make_mock_user
-
 
 # ---------------------------------------------------------------------------
 # Enums e entidades
@@ -76,7 +74,7 @@ class TestPermissionEntity:
             application="trem",
             name="file_editor",
             description="desc",
-            created_at=datetime.now(timezone.utc),
+            created_at=datetime.now(UTC),
         )
         assert permission.key == "trem:file_editor"
 
