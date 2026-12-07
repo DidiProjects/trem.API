@@ -50,7 +50,8 @@ class HubService:
     async def catalog(self, user: User) -> list[HubServiceModel]:
         granted = set(user.permissions)
         return [
-            s for s in await self._services.list()
+            s
+            for s in await self._services.list()
             if s.enabled and s.url and permission_key(s.slug) in granted
         ]
 
@@ -63,7 +64,9 @@ class HubService:
             raise NotFoundError("Serviço não encontrado")
         return service
 
-    async def create(self, slug: str, name: str, description: Optional[str], url: Optional[str], enabled: bool) -> HubServiceModel:
+    async def create(
+        self, slug: str, name: str, description: Optional[str], url: Optional[str], enabled: bool
+    ) -> HubServiceModel:
         application = await self._permissions.get_application(HUB_APP)
         if application is None:
             application = await self._permissions.create_application(
@@ -72,10 +75,16 @@ class HubService:
         if await self._permissions.get_by_keys([permission_key(slug)]):
             raise ConflictError(f"Serviço '{slug}' já existe")
         permission = await self._permissions.create_permission(application, slug, name)
-        return await self._services.add(HubServiceModel(
-            permission=permission, name=name, description=description, url=url, enabled=enabled,
-            position=await self._services.next_position(),
-        ))
+        return await self._services.add(
+            HubServiceModel(
+                permission=permission,
+                name=name,
+                description=description,
+                url=url,
+                enabled=enabled,
+                position=await self._services.next_position(),
+            )
+        )
 
     async def update(self, slug: str, changes: dict) -> HubServiceModel:
         service = await self.get(slug)

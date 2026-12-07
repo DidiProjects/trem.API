@@ -4,6 +4,7 @@ Testes das entidades de domínio, dos enums e dos schemas Pydantic.
 São as regras que rodam antes de qualquer I/O — validação de entrada,
 serialização de saída e a semântica de status/perfil.
 """
+
 from datetime import datetime, timezone
 
 import pytest
@@ -25,6 +26,7 @@ from tests.conftest import make_mock_user
 # Enums e entidades
 # ---------------------------------------------------------------------------
 
+
 class TestTremPermissionEnum:
     def test_compares_equal_to_plain_string(self):
         assert TremPermission.FILE_EDITOR == "trem:file_editor"
@@ -36,15 +38,20 @@ class TestTremPermissionEnum:
 
 
 class TestPermissionKey:
-    @pytest.mark.parametrize("key,expected", [
-        ("trem:ai", ("trem", "ai")),
-        ("financas:read.all", ("financas", "read.all")),
-        ("my-app:file_editor", ("my-app", "file_editor")),
-    ])
+    @pytest.mark.parametrize(
+        "key,expected",
+        [
+            ("trem:ai", ("trem", "ai")),
+            ("financas:read.all", ("financas", "read.all")),
+            ("my-app:file_editor", ("my-app", "file_editor")),
+        ],
+    )
     def test_splits_application_and_name(self, key, expected):
         assert split_permission_key(key) == expected
 
-    @pytest.mark.parametrize("key", ["ai", "trem:", ":ai", "Trem:ai", "trem:AI", "t:ai", "trem:a i", "a:b:c d"])
+    @pytest.mark.parametrize(
+        "key", ["ai", "trem:", ":ai", "Trem:ai", "trem:AI", "t:ai", "trem:a i", "a:b:c d"]
+    )
     def test_rejects_malformed_keys(self, key):
         with pytest.raises(ValueError):
             split_permission_key(key)
@@ -65,7 +72,10 @@ class TestUserEntity:
 class TestPermissionEntity:
     def test_key_joins_application_and_name(self):
         permission = Permission(
-            id="id-1", application="trem", name="file_editor", description="desc",
+            id="id-1",
+            application="trem",
+            name="file_editor",
+            description="desc",
             created_at=datetime.now(timezone.utc),
         )
         assert permission.key == "trem:file_editor"
@@ -74,6 +84,7 @@ class TestPermissionEntity:
 # ---------------------------------------------------------------------------
 # Schemas comuns
 # ---------------------------------------------------------------------------
+
 
 class TestPaginatedResponse:
     def test_has_more_when_records_remain(self):
@@ -104,6 +115,7 @@ class TestSimpleSchemas:
 # ---------------------------------------------------------------------------
 # Exceções de aplicação
 # ---------------------------------------------------------------------------
+
 
 class TestExceptions:
     @pytest.mark.parametrize(

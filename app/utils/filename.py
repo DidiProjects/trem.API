@@ -5,7 +5,7 @@ def safe_filename(filename: str) -> str:
     if not filename:
         return ""
     filename = filename.replace("..", "")
-    return quote(filename, safe='')
+    return quote(filename, safe="")
 
 
 def get_output_filename(original: str, operation: str, preserve_extension: bool = False) -> str:

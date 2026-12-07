@@ -10,7 +10,6 @@ HUB_APP = "hub"
 
 
 class HubRepository(BaseRepository):
-
     def __init__(self, session: AsyncSession):
         super().__init__(session)
 

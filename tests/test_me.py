@@ -1,6 +1,7 @@
 """
 /me e as API keys do próprio usuário, contra o SQLite da suíte, com token do authentik.
 """
+
 import uuid
 
 import pytest
@@ -52,7 +53,9 @@ class TestMe:
 class TestOwnKeys:
     def test_create_shows_the_key_once(self, http, db_session):
         auth = _auth(http)
-        created = http.post("/me/api-keys", json={"name": "notebook", "permissions": ["trem:ai"]}, headers=auth)
+        created = http.post(
+            "/me/api-keys", json={"name": "notebook", "permissions": ["trem:ai"]}, headers=auth
+        )
 
         assert created.status_code == 201
         body = created.json()
@@ -72,17 +75,26 @@ class TestOwnKeys:
         assert key not in (stored.key_hash, stored.key_hint)
 
     def test_key_authenticates_with_its_permissions(self, http):
-        key = http.post("/me/api-keys", json={"name": "so-ia", "permissions": ["trem:ai"]}, headers=_auth(http)).json()["api_key"]
+        key = http.post(
+            "/me/api-keys", json={"name": "so-ia", "permissions": ["trem:ai"]}, headers=_auth(http)
+        ).json()["api_key"]
         assert http.get("/llm/health", headers={"X-API-Key": key}).status_code != 401
-        assert http.post("/pdf/info", headers={"X-API-Key": key}, files={"file": ("a.pdf", b"%PDF")}).status_code == 403
+        assert (
+            http.post("/pdf/info", headers={"X-API-Key": key}, files={"file": ("a.pdf", b"%PDF")}).status_code
+            == 403
+        )
 
     def test_default_permissions_are_the_users_trem_ones_without_admin(self, http):
         body = http.post("/me/api-keys", json={"name": "tudo"}, headers=_auth(http)).json()
         assert body["permissions"] == ["trem:ai", "trem:file_editor"]
 
-    @pytest.mark.parametrize("permissions", [["trem:admin"], ["trem:linkedin_scraper"], ["financas:read"], []])
+    @pytest.mark.parametrize(
+        "permissions", [["trem:admin"], ["trem:linkedin_scraper"], ["financas:read"], []]
+    )
     def test_permissions_outside_the_allowed_set_are_400(self, http, permissions):
-        response = http.post("/me/api-keys", json={"name": "x1", "permissions": permissions}, headers=_auth(http))
+        response = http.post(
+            "/me/api-keys", json={"name": "x1", "permissions": permissions}, headers=_auth(http)
+        )
         assert response.status_code == 400
 
     def test_at_most_five_active_keys(self, http):
@@ -106,8 +118,14 @@ class TestOwnKeys:
         assert [k["revoked"] for k in http.get("/me/api-keys", headers=auth).json()] == [False, True]
 
     def test_two_users_can_use_the_same_name(self, http):
-        assert http.post("/me/api-keys", json={"name": "notebook"}, headers=_auth(http, "ana")).status_code == 201
-        assert http.post("/me/api-keys", json={"name": "notebook"}, headers=_auth(http, "bia")).status_code == 201
+        assert (
+            http.post("/me/api-keys", json={"name": "notebook"}, headers=_auth(http, "ana")).status_code
+            == 201
+        )
+        assert (
+            http.post("/me/api-keys", json={"name": "notebook"}, headers=_auth(http, "bia")).status_code
+            == 201
+        )
 
     def test_someone_elses_key_looks_missing(self, http):
         key_id = http.post("/me/api-keys", json={"name": "notebook"}, headers=_auth(http, "ana")).json()["id"]
@@ -118,7 +136,9 @@ class TestOwnKeys:
 
     def test_a_key_cannot_create_keys(self, http):
         key = http.post("/me/api-keys", json={"name": "notebook"}, headers=_auth(http)).json()["api_key"]
-        assert http.post("/me/api-keys", json={"name": "outra"}, headers={"X-API-Key": key}).status_code == 401
+        assert (
+            http.post("/me/api-keys", json={"name": "outra"}, headers={"X-API-Key": key}).status_code == 401
+        )
         assert http.get("/me", headers={"X-API-Key": key}).status_code == 401
 
     @pytest.mark.parametrize("name", ["", "com espaço", "x" * 51])

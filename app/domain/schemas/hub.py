@@ -25,7 +25,9 @@ def _check_url(value: Optional[str]) -> Optional[str]:
 class HubServiceCreate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
-    slug: str = Field(pattern=SERVICE_SLUG_PATTERN, description="Vira a permissão hub:<slug>; não muda depois")
+    slug: str = Field(
+        pattern=SERVICE_SLUG_PATTERN, description="Vira a permissão hub:<slug>; não muda depois"
+    )
     name: str = Field(min_length=1, max_length=100)
     description: Optional[str] = Field(default=None, max_length=500)
     url: Optional[str] = Field(default=None, max_length=500, description="http(s)://host[:porta][/caminho]")

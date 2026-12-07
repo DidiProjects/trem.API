@@ -13,6 +13,7 @@ Revises: 002
 Create Date: 2026-08-19 00:00:00.000000
 
 """
+
 from typing import Sequence, Union
 
 import sqlalchemy as sa
@@ -42,9 +43,7 @@ def upgrade() -> None:
             sa.ForeignKey("profiles.id"),
             nullable=False,
         ),
-        sa.Column(
-            "revoked", sa.Boolean, nullable=False, server_default="false"
-        ),
+        sa.Column("revoked", sa.Boolean, nullable=False, server_default="false"),
         sa.Column("last_used_at", sa.TIMESTAMP(timezone=True), nullable=True),
         sa.Column(
             "created_at",

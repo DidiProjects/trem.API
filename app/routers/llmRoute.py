@@ -153,8 +153,7 @@ def _log(kind: str, principal_id: str, status: int, started: float, result) -> N
     # Metrics only: bodies hold CVs and job posts, which are personal data.
     prompt_tokens, cached_tokens, completion_tokens = _usage(result)
     logger.info(
-        "llm %s principal=%s status=%d duration_ms=%d prompt_tokens=%s "
-        "cached_tokens=%s completion_tokens=%s",
+        "llm %s principal=%s status=%d duration_ms=%d prompt_tokens=%s cached_tokens=%s completion_tokens=%s",
         kind,
         principal_id,
         status,

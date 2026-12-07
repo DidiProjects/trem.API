@@ -11,6 +11,7 @@ Revises: 008
 Create Date: 2026-11-16 00:00:04.000000
 
 """
+
 from typing import Sequence, Union
 
 import sqlalchemy as sa
@@ -25,11 +26,17 @@ depends_on: Union[str, Sequence[str], None] = None
 def upgrade() -> None:
     op.drop_constraint("api_clients_name_key", "api_clients", type_="unique")
     op.create_index(
-        "uq_api_clients_owner_name", "api_clients", ["user_id", "name"], unique=True,
+        "uq_api_clients_owner_name",
+        "api_clients",
+        ["user_id", "name"],
+        unique=True,
         postgresql_where=sa.text("user_id IS NOT NULL AND NOT revoked"),
     )
     op.create_index(
-        "uq_api_clients_service_name", "api_clients", ["name"], unique=True,
+        "uq_api_clients_service_name",
+        "api_clients",
+        ["name"],
+        unique=True,
         postgresql_where=sa.text("user_id IS NULL AND NOT revoked"),
     )
     op.add_column("api_clients", sa.Column("key_hint", sa.String(12), nullable=True))

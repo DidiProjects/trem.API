@@ -21,6 +21,7 @@ Revises: 003
 Create Date: 2026-10-29 00:00:00.000000
 
 """
+
 from typing import Sequence, Union
 
 import sqlalchemy as sa
@@ -50,19 +51,35 @@ def upgrade() -> None:
 
     op.create_table(
         "user_profiles",
-        sa.Column("user_id", sa.Uuid(as_uuid=True), sa.ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
-        sa.Column("profile_id", sa.Uuid(as_uuid=True), sa.ForeignKey("profiles.id", ondelete="CASCADE"), primary_key=True),
+        sa.Column(
+            "user_id", sa.Uuid(as_uuid=True), sa.ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+        ),
+        sa.Column(
+            "profile_id",
+            sa.Uuid(as_uuid=True),
+            sa.ForeignKey("profiles.id", ondelete="CASCADE"),
+            primary_key=True,
+        ),
     )
     op.create_table(
         "api_client_profiles",
-        sa.Column("client_id", sa.Uuid(as_uuid=True), sa.ForeignKey("api_clients.id", ondelete="CASCADE"), primary_key=True),
-        sa.Column("profile_id", sa.Uuid(as_uuid=True), sa.ForeignKey("profiles.id", ondelete="CASCADE"), primary_key=True),
+        sa.Column(
+            "client_id",
+            sa.Uuid(as_uuid=True),
+            sa.ForeignKey("api_clients.id", ondelete="CASCADE"),
+            primary_key=True,
+        ),
+        sa.Column(
+            "profile_id",
+            sa.Uuid(as_uuid=True),
+            sa.ForeignKey("profiles.id", ondelete="CASCADE"),
+            primary_key=True,
+        ),
     )
 
     op.execute("INSERT INTO user_profiles (user_id, profile_id) SELECT id, profile_id FROM users")
     op.execute(
-        "INSERT INTO api_client_profiles (client_id, profile_id) "
-        "SELECT id, profile_id FROM api_clients"
+        "INSERT INTO api_client_profiles (client_id, profile_id) SELECT id, profile_id FROM api_clients"
     )
     op.execute("""
         INSERT INTO user_profiles (user_id, profile_id)
@@ -77,7 +94,9 @@ def upgrade() -> None:
 
     op.add_column(
         "api_clients",
-        sa.Column("user_id", sa.Uuid(as_uuid=True), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=True),
+        sa.Column(
+            "user_id", sa.Uuid(as_uuid=True), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=True
+        ),
     )
     op.create_index("ix_api_clients_user_id", "api_clients", ["user_id"])
 

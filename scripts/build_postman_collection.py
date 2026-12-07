@@ -8,6 +8,7 @@ authentik issued to the trem client) and apiKey. Every request sends the Bearer,
 X-API-Key when apiKey is set (the API prefers the key).
 tests/test_postman_collection.py fails when this file is out of date with the routes.
 """
+
 import json
 import re
 from pathlib import Path
@@ -118,7 +119,10 @@ def _body(method: str, path: str, operation: dict, components: dict):
     if "application/json" in content:
         schema = _resolve(content["application/json"]["schema"], components)
         return _raw_json(_object_example(schema, components))
-    for mode, media in (("formdata", "multipart/form-data"), ("urlencoded", "application/x-www-form-urlencoded")):
+    for mode, media in (
+        ("formdata", "multipart/form-data"),
+        ("urlencoded", "application/x-www-form-urlencoded"),
+    ):
         if media not in content:
             continue
         schema = _resolve(content[media]["schema"], components)
@@ -168,8 +172,13 @@ def _url(path: str, operation: dict) -> dict:
             continue
         schema = p.get("schema", {})
         value = schema.get("default", "")
-        query.append({"key": p["name"], "value": "" if value is None else str(value),
-                      "disabled": not p.get("required", False)})
+        query.append(
+            {
+                "key": p["name"],
+                "value": "" if value is None else str(value),
+                "disabled": not p.get("required", False),
+            }
+        )
     if query:
         url["query"] = query
         enabled = [f"{q['key']}={q['value']}" for q in query if not q["disabled"]]
@@ -194,8 +203,9 @@ def _item(method: str, path: str, operation: dict, components: dict) -> dict:
 
     item = {"name": f"{method} {_postman_path(path)}"}
     if (method, path) in TEST_SCRIPTS:
-        item["event"] = [{"listen": "test", "script": {"type": "text/javascript",
-                                                       "exec": TEST_SCRIPTS[(method, path)]}}]
+        item["event"] = [
+            {"listen": "test", "script": {"type": "text/javascript", "exec": TEST_SCRIPTS[(method, path)]}}
+        ]
     item["request"] = request
     return item
 
@@ -213,7 +223,10 @@ def build(openapi: dict) -> dict:
     return {
         "info": {"name": "trem.API", "description": DESCRIPTION, "schema": SCHEMA},
         "variable": [{"key": "accessToken", "value": ""}],
-        "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{accessToken}}", "type": "string"}]},
+        "auth": {
+            "type": "bearer",
+            "bearer": [{"key": "token", "value": "{{accessToken}}", "type": "string"}],
+        },
         "event": [{"listen": "prerequest", "script": {"type": "text/javascript", "exec": PRE_REQUEST}}],
         "item": [{"name": name, "item": items} for name, items in folders.items() if items],
     }

@@ -52,7 +52,9 @@ class LoginGrants:
         if grant is None or grant.login_id != login_id:
             return None
         cookie = secrets.token_urlsafe(32)
-        self._cookies[_digest(cookie)] = _Grant(login_id, grant.owner_id, time.monotonic() + VIEWER_TTL_SECONDS)
+        self._cookies[_digest(cookie)] = _Grant(
+            login_id, grant.owner_id, time.monotonic() + VIEWER_TTL_SECONDS
+        )
         return cookie
 
     def owner_for(self, cookie: str, login_id: str) -> Optional[str]:

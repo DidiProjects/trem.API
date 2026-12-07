@@ -12,6 +12,7 @@ Revises: 001
 Create Date: 2026-08-18 00:00:00.000000
 
 """
+
 from typing import Sequence, Union
 
 from alembic import op
@@ -24,10 +25,7 @@ depends_on: Union[str, Sequence[str], None] = None
 
 def upgrade() -> None:
     # Normaliza qualquer linha fora dos estados válidos antes de aplicar o CHECK
-    op.execute(
-        "UPDATE users SET status = 'blocked' "
-        "WHERE status NOT IN ('blocked', 'active', 'suspended')"
-    )
+    op.execute("UPDATE users SET status = 'blocked' WHERE status NOT IN ('blocked', 'active', 'suspended')")
 
     op.create_check_constraint(
         "ck_users_status",

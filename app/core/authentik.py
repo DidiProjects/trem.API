@@ -1,4 +1,5 @@
 """Bearer tokens issued by authentik (trem.AUTH) to the trem client."""
+
 from functools import lru_cache
 
 import jwt

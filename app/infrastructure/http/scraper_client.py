@@ -78,7 +78,7 @@ async def relay(websocket, upstream_url: str, headers: dict) -> None:
             max_size=None,
             open_timeout=10,
         )
-    except (OSError, asyncio.TimeoutError, websockets.exceptions.WebSocketException):
+    except OSError, asyncio.TimeoutError, websockets.exceptions.WebSocketException:
         await websocket.close(code=1011)
         return
     await websocket.accept(subprotocol=subprotocol)

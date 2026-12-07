@@ -29,57 +29,50 @@ def validate_email_config(config: dict) -> bool:
     return all(config.get(key) for key in required)
 
 
-def send_feedback_email(
-    feedback_type: str,
-    message: str,
-    user_email: str = None
-) -> bool:
+def send_feedback_email(feedback_type: str, message: str, user_email: str = None) -> bool:
     """
     Send feedback email to the configured recipient.
-    
+
     Args:
         feedback_type: Type of feedback (suggestion, bug, other)
         message: The feedback message
         user_email: Optional email for reply
-    
+
     Returns:
         True if email sent successfully
-    
+
     Raises:
         EmailServiceError: If email sending fails
     """
     config = get_email_config()
-    
+
     if not validate_email_config(config):
-        raise EmailServiceError(
-            "Configuração de email não definida no servidor",
-            status_code=503
-        )
-    
+        raise EmailServiceError("Configuração de email não definida no servidor", status_code=503)
+
     if not message or not message.strip():
         raise EmailServiceError("Mensagem é obrigatória", status_code=400)
-    
+
     if len(message) > 5000:
         raise EmailServiceError("Mensagem muito longa (máx 5000 caracteres)", status_code=400)
-    
+
     type_labels = {
         "suggestion": "Sugestão de Funcionalidade",
         "bug": "Reporte de Bug",
-        "other": "Outro Feedback"
+        "other": "Outro Feedback",
     }
-    
+
     type_label = type_labels.get(feedback_type, "Feedback")
-    
+
     # Build email
     msg = MIMEMultipart()
     msg["From"] = config["smtp_user"]
     msg["To"] = config["recipient"]
     msg["Subject"] = f"[TREM API] {type_label}"
-    
+
     # Email body
     timestamp = datetime.now().strftime("%d/%m/%Y %H:%M:%S")
     reply_info = f"Email para resposta: {user_email}" if user_email else "Sem email informado"
-    
+
     body = f"""
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 {type_label}
@@ -98,29 +91,20 @@ MENSAGEM
 Enviado automaticamente via TREM API
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 """
-    
+
     msg.attach(MIMEText(body, "plain", "utf-8"))
-    
+
     try:
         with smtplib.SMTP(config["smtp_host"], config["smtp_port"]) as server:
             server.starttls()
             server.login(config["smtp_user"], config["smtp_password"])
             server.send_message(msg)
-        
+
         return True
-    
+
     except smtplib.SMTPAuthenticationError:
-        raise EmailServiceError(
-            "Falha na autenticação SMTP",
-            status_code=503
-        )
+        raise EmailServiceError("Falha na autenticação SMTP", status_code=503)
     except smtplib.SMTPException as e:
-        raise EmailServiceError(
-            f"Erro ao enviar email: {str(e)}",
-            status_code=503
-        )
+        raise EmailServiceError(f"Erro ao enviar email: {str(e)}", status_code=503)
     except Exception as e:
-        raise EmailServiceError(
-            f"Erro inesperado: {str(e)}",
-            status_code=500
-        )
+        raise EmailServiceError(f"Erro inesperado: {str(e)}", status_code=500)

@@ -110,16 +110,12 @@ class TranscriptionJobs:
 
     # -- chunked upload ----------------------------------------------------
 
-    def create_upload(
-        self, owner_id: str, filename: str, size: int, language: Optional[str]
-    ) -> Upload:
+    def create_upload(self, owner_id: str, filename: str, size: int, language: Optional[str]) -> Upload:
         ext = self._validate(filename, language)
         if size <= 0:
             raise TranscriptionJobError("File size must be greater than zero")
         if size > self.max_size:
-            raise TranscriptionJobError(
-                f"File exceeds the {self.max_size // (1024 * 1024)} MB limit", 413
-            )
+            raise TranscriptionJobError(f"File exceeds the {self.max_size // (1024 * 1024)} MB limit", 413)
         self.root.mkdir(parents=True, exist_ok=True)
         if shutil.disk_usage(self.root).free < size:
             raise TranscriptionJobError("Not enough disk space for this file", 507)
@@ -153,9 +149,7 @@ class TranscriptionJobs:
     ) -> None:
         upload = self._get_upload(owner_id, upload_id)
         if not 0 <= index < upload.total_parts:
-            raise TranscriptionJobError(
-                f"Part index must be between 0 and {upload.total_parts - 1}"
-            )
+            raise TranscriptionJobError(f"Part index must be between 0 and {upload.total_parts - 1}")
         expected = upload.part_length(index)
         upload.touched_at = time.time()
 
@@ -186,9 +180,7 @@ class TranscriptionJobs:
             del self._uploads[upload_id]
             job = Job(id=upload.id, owner_id=owner_id)
             self._jobs[job.id] = job
-        self._executor.submit(
-            self._run, job, self._input_path(upload.id, upload.ext), upload.language
-        )
+        self._executor.submit(self._run, job, self._input_path(upload.id, upload.ext), upload.language)
         return job
 
     def abort_upload(self, owner_id: str, upload_id: str) -> None:
@@ -199,9 +191,7 @@ class TranscriptionJobs:
 
     # -- single request ----------------------------------------------------
 
-    def submit_file(
-        self, owner_id: str, filename: str, language: Optional[str], source: BinaryIO
-    ) -> Job:
+    def submit_file(self, owner_id: str, filename: str, language: Optional[str], source: BinaryIO) -> Job:
         ext = self._validate(filename, language)
         job = Job(id=uuid.uuid4().hex, owner_id=owner_id)
         self.root.mkdir(parents=True, exist_ok=True)

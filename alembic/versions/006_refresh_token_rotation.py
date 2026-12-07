@@ -13,6 +13,7 @@ Revises: 005
 Create Date: 2026-11-16 00:00:01.000000
 
 """
+
 from typing import Sequence, Union
 
 import sqlalchemy as sa
@@ -33,7 +34,8 @@ def upgrade() -> None:
     op.add_column(
         "refresh_tokens",
         sa.Column(
-            "replaced_by", sa.Uuid(as_uuid=True),
+            "replaced_by",
+            sa.Uuid(as_uuid=True),
             sa.ForeignKey("refresh_tokens.id", ondelete="SET NULL", name="refresh_tokens_replaced_by_fkey"),
             nullable=True,
         ),
@@ -43,8 +45,12 @@ def upgrade() -> None:
     op.execute("UPDATE refresh_tokens SET application_id = (SELECT id FROM applications WHERE slug = 'trem')")
     op.alter_column("refresh_tokens", "application_id", nullable=False)
     op.create_foreign_key(
-        "refresh_tokens_application_id_fkey", "refresh_tokens", "applications",
-        ["application_id"], ["id"], ondelete="CASCADE",
+        "refresh_tokens_application_id_fkey",
+        "refresh_tokens",
+        "applications",
+        ["application_id"],
+        ["id"],
+        ondelete="CASCADE",
     )
 
 

@@ -108,7 +108,9 @@ async def require_admin(user: User = Depends(get_current_user)) -> User:
     with the second factor. A leaked password or API key alone cannot reach it.
     """
     if not user.is_admin:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Permissão insuficiente para este recurso")
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="Permissão insuficiente para este recurso"
+        )
     if "otp" not in user.amr:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -134,4 +136,5 @@ def require_permission(key: str) -> Callable:
                 detail="Permissão insuficiente para este recurso",
             )
         return principal
+
     return _check

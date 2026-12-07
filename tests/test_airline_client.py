@@ -4,6 +4,7 @@ Testes do AirlineApiClient — cliente HTTP para a API aérea na rede Docker.
 Usa httpx.MockTransport: exercita o código real do httpx (headers, base_url,
 raise_for_status) sem abrir socket.
 """
+
 from unittest.mock import patch
 
 import httpx
@@ -26,9 +27,7 @@ def configured():
     settings = _settings_with(
         AIRLINE_API_URL=BASE_URL, AIRLINE_API_KEY="chave-secreta", AIRLINE_API_TIMEOUT=5
     )
-    with patch(
-        "app.infrastructure.http.airline_client.get_settings", return_value=settings
-    ):
+    with patch("app.infrastructure.http.airline_client.get_settings", return_value=settings):
         yield settings
 
 
@@ -60,9 +59,7 @@ class TestConstruction:
 
     def test_strips_trailing_slash_from_base_url(self):
         settings = _settings_with(AIRLINE_API_URL=f"{BASE_URL}/")
-        with patch(
-            "app.infrastructure.http.airline_client.get_settings", return_value=settings
-        ):
+        with patch("app.infrastructure.http.airline_client.get_settings", return_value=settings):
             assert AirlineApiClient()._base_url == BASE_URL
 
     def test_sets_api_key_header(self, configured):
@@ -70,9 +67,7 @@ class TestConstruction:
 
     def test_omits_header_without_api_key(self):
         settings = _settings_with(AIRLINE_API_URL=BASE_URL, AIRLINE_API_KEY=None)
-        with patch(
-            "app.infrastructure.http.airline_client.get_settings", return_value=settings
-        ):
+        with patch("app.infrastructure.http.airline_client.get_settings", return_value=settings):
             assert "X-API-Key" not in AirlineApiClient()._headers
 
 
@@ -104,9 +99,7 @@ class TestHealthCheck:
 
 class TestGet:
     async def test_returns_parsed_json(self, configured):
-        client = _client_with_handler(
-            lambda req: httpx.Response(200, json={"voos": [1, 2, 3]})
-        )
+        client = _client_with_handler(lambda req: httpx.Response(200, json={"voos": [1, 2, 3]}))
         assert await client.get("/voos") == {"voos": [1, 2, 3]}
 
     async def test_forwards_query_params(self, configured):
@@ -170,6 +163,7 @@ class TestRetryOnNetworkFailure:
     @pytest.fixture(autouse=True)
     def _no_sleep(self):
         """Neutraliza o backoff para o teste não levar 7 segundos."""
+
         async def instant(_seconds):
             return None
 

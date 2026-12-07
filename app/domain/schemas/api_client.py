@@ -19,13 +19,12 @@ class ApiClientCreate(BaseModel):
     )
     permissions: list[str] = Field(
         min_length=1,
-        description="Chaves \"<aplicação>:<permissão>\", ex: trem:ai",
+        description='Chaves "<aplicação>:<permissão>", ex: trem:ai',
     )
     description: Optional[str] = Field(default=None, max_length=500)
     user_id: Optional[str] = Field(
         default=None,
-        description="Dono da chave. As permissões precisam estar entre as dele; "
-        "sem dono, é chave de serviço",
+        description="Dono da chave. As permissões precisam estar entre as dele; sem dono, é chave de serviço",
     )
 
     @field_validator("permissions")
@@ -58,15 +57,15 @@ class ApiClientCreatedResponse(ApiClientResponse):
     """
 
     api_key: str
-    warning: str = (
-        "Guarde esta chave agora: ela não pode ser recuperada depois."
-    )
+    warning: str = "Guarde esta chave agora: ela não pode ser recuperada depois."
 
 
 class OwnApiKeyCreate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
-    name: str = Field(min_length=1, max_length=50, pattern=CLIENT_NAME_PATTERN, description="Ex: notebook, script-backup")
+    name: str = Field(
+        min_length=1, max_length=50, pattern=CLIENT_NAME_PATTERN, description="Ex: notebook, script-backup"
+    )
     permissions: Optional[list[str]] = Field(
         default=None, description="Subconjunto das suas permissões trem:*; ausente = todas elas"
     )

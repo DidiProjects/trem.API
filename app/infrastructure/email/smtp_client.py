@@ -13,7 +13,6 @@ logger = logging.getLogger(__name__)
 
 
 class SmtpEmailClient(IEmailClient):
-
     async def send_feedback(
         self,
         feedback_type: str,

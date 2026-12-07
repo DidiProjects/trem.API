@@ -2,6 +2,7 @@
 Remote LinkedIn login through trem-api: one-time token to cookie, the viewer files and the
 WebSocket relay, with the orchestrator replaced by httpx.MockTransport and a websockets server.
 """
+
 import asyncio
 import html
 import re
@@ -72,7 +73,9 @@ class Orchestrator:
         self.requests.append(request)
         path = request.url.path
         if path == "/session/login" and request.method == "POST":
-            return httpx.Response(201, json={"id": LOGIN, "status": "starting", "error": None, "expires_at": "x"})
+            return httpx.Response(
+                201, json={"id": LOGIN, "status": "starting", "error": None, "expires_at": "x"}
+            )
         if path.endswith("/files/vnc.html"):
             return httpx.Response(200, text="<html>novnc</html>", headers={"content-type": "text/html"})
         if path.endswith("/files/app/ui.js"):
@@ -133,7 +136,8 @@ def orchestrator(monkeypatch, stream, grants):
 
     monkeypatch.setattr(ScraperClient, "_client", _client)
     data = get_settings().model_dump() | {
-        "SCRAPER_API_URL": f"http://127.0.0.1:{stream.port}", "SCRAPER_API_KEY": INTERNAL_KEY,
+        "SCRAPER_API_URL": f"http://127.0.0.1:{stream.port}",
+        "SCRAPER_API_KEY": INTERNAL_KEY,
     }
     with patch("app.infrastructure.http.scraper_client.get_settings", return_value=Settings(**data)):
         yield fake
@@ -141,8 +145,13 @@ def orchestrator(monkeypatch, stream, grants):
 
 
 def _principal(permissions=("trem:linkedin_scraper",), user_id=OWNER):
-    return Principal(id="k", display_name="k", permissions=frozenset(permissions),
-                     kind=PrincipalKind.CLIENT, user_id=user_id)
+    return Principal(
+        id="k",
+        display_name="k",
+        permissions=frozenset(permissions),
+        kind=PrincipalKind.CLIENT,
+        user_id=user_id,
+    )
 
 
 @pytest.fixture
@@ -195,7 +204,10 @@ class TestStartLogin:
     def test_state_and_cancel_are_forwarded(self, api, orchestrator):
         assert api.get(f"{PREFIX}/session/login/{LOGIN}").json()["status"] == "waiting"
         api.delete(f"{PREFIX}/session/login/{LOGIN}")
-        assert (orchestrator.requests[-1].method, orchestrator.requests[-1].url.path) == ("DELETE", f"/session/login/{LOGIN}")
+        assert (orchestrator.requests[-1].method, orchestrator.requests[-1].url.path) == (
+            "DELETE",
+            f"/session/login/{LOGIN}",
+        )
         assert api.get(f"{PREFIX}/session/login/not-an-id").status_code == 422
 
 
@@ -231,7 +243,11 @@ class TestViewer:
         response = browser.get(f"{PREFIX}/login/{LOGIN}/files/vnc.html")
         assert (response.status_code, response.text) == (200, "<html>novnc</html>")
         assert response.headers["x-frame-options"] == "DENY"
-        assert browser.get(f"{PREFIX}/login/{LOGIN}/files/app/ui.js").headers["content-type"].startswith("application/javascript")
+        assert (
+            browser.get(f"{PREFIX}/login/{LOGIN}/files/app/ui.js")
+            .headers["content-type"]
+            .startswith("application/javascript")
+        )
         sent = orchestrator.requests[-1]
         assert sent.headers["x-owner-id"] == OWNER and sent.headers["x-internal-key"] == INTERNAL_KEY
 
@@ -258,7 +274,9 @@ class TestStream:
     def test_relays_with_the_server_credentials(self, api, browser, stream):
         viewer = self._viewer(api, browser)
         with viewer.websocket_connect(
-            f"{PREFIX}/login/{LOGIN}/websockify", subprotocols=["binary"], headers={"origin": "http://testserver"}
+            f"{PREFIX}/login/{LOGIN}/websockify",
+            subprotocols=["binary"],
+            headers={"origin": "http://testserver"},
         ) as ws:
             assert ws.accepted_subprotocol == "binary"
             ws.send_bytes(b"\x01key")

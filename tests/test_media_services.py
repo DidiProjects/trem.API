@@ -5,6 +5,7 @@ moviepy e Whisper são mockados: o objetivo é fixar o contrato dessas funções
 (inclusive a API do moviepy 2.x — `subclipped`, não mais `subclip`) e garantir
 que os recursos são sempre fechados, mesmo em erro.
 """
+
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -144,14 +145,16 @@ class TestTranscribe:
         """
         mock = MagicMock()
         mock.transcribe.return_value = _whisper_result()
-        with patch(
-            "app.services.audioService.get_whisper_model", return_value=mock
-        ), patch(
-            "app.services.audioService.AudioFileClip",
-            side_effect=OSError("formato não suportado"),
-        ), patch(
-            "app.services.audioService.ffmpeg_parse_infos",
-            return_value={"video_found": True},
+        with (
+            patch("app.services.audioService.get_whisper_model", return_value=mock),
+            patch(
+                "app.services.audioService.AudioFileClip",
+                side_effect=OSError("formato não suportado"),
+            ),
+            patch(
+                "app.services.audioService.ffmpeg_parse_infos",
+                return_value={"video_found": True},
+            ),
         ):
             yield mock
 
@@ -226,10 +229,13 @@ class TestTranscribe:
         voice = tmp_path / "voice.mp4"
         voice.write_bytes(b"fake")
 
-        with patch(
-            "app.services.audioService.ffmpeg_parse_infos",
-            return_value={"video_found": False, "audio_found": True},
-        ), patch("app.services.audioService.VideoFileClip") as video_clip:
+        with (
+            patch(
+                "app.services.audioService.ffmpeg_parse_infos",
+                return_value={"video_found": False, "audio_found": True},
+            ),
+            patch("app.services.audioService.VideoFileClip") as video_clip,
+        ):
             result = transcribe(str(voice))
 
         video_clip.assert_not_called()

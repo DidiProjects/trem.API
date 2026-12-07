@@ -2,6 +2,7 @@
 /admin/clients and the CLI against a real SQLite database: profile sets, key
 owners, and an issued key going through the real authentication.
 """
+
 import asyncio
 import sys
 import uuid
@@ -83,9 +84,7 @@ class TestCreate:
 
     @pytest.mark.parametrize("profiles", [[], ["admin"], "trem:ai", ["Trem:ai"]])
     def test_invalid_permissions_are_422(self, http, profiles):
-        response = http.post(
-            "/admin/clients", headers=MASTER, json={"name": "bad", "permissions": profiles}
-        )
+        response = http.post("/admin/clients", headers=MASTER, json={"name": "bad", "permissions": profiles})
         assert response.status_code == 422
 
     def test_old_single_profile_payload_is_422(self, http):
@@ -113,7 +112,9 @@ class TestCreate:
 class TestReadBack:
     def test_list_and_get_show_profiles_and_owner(self, http):
         created = http.post(
-            "/admin/clients", headers=MASTER, json={"name": "app", "permissions": ["trem:ai", "trem:file_editor"]}
+            "/admin/clients",
+            headers=MASTER,
+            json={"name": "app", "permissions": ["trem:ai", "trem:file_editor"]},
         ).json()
 
         listed = http.get("/admin/clients", headers=MASTER).json()["items"]
@@ -189,10 +190,12 @@ class TestCli:
                     for n in TremPermission
                 }
                 session.add_all(profiles.values())
-                session.add(UserModel(
-                    username="diego",
-                    permissions=[profiles["trem:ai"], profiles["trem:linkedin_scraper"]],
-                ))
+                session.add(
+                    UserModel(
+                        username="diego",
+                        permissions=[profiles["trem:ai"], profiles["trem:linkedin_scraper"]],
+                    )
+                )
                 await session.commit()
             await engine.dispose()
 
@@ -201,7 +204,8 @@ class TestCli:
         import scripts.manage_api_clients as cli
 
         monkeypatch.setattr(
-            cli, "_session_factory",
+            cli,
+            "_session_factory",
             lambda: (lambda e: (e, async_sessionmaker(e, expire_on_commit=False)))(create_async_engine(url)),
         )
         return cli
@@ -212,8 +216,16 @@ class TestCli:
 
     def test_create_with_several_profiles_and_owner(self, cli_db, monkeypatch, capsys):
         code = self.run(
-            cli_db, monkeypatch, "create", "diego-key",
-            "--permission", "trem:linkedin_scraper", "--permission", "trem:ai", "--user", "diego",
+            cli_db,
+            monkeypatch,
+            "create",
+            "diego-key",
+            "--permission",
+            "trem:linkedin_scraper",
+            "--permission",
+            "trem:ai",
+            "--user",
+            "diego",
         )
         out = capsys.readouterr().out
         assert code == 0

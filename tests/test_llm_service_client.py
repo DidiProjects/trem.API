@@ -96,8 +96,9 @@ class TestChoice:
 
     def test_trem_llm_otherwise(self):
         settings = _settings_with(SCRIPTS_SERVICES_URL=None, LLM_API_URL="http://trem-llm:8080")
-        with patch("app.infrastructure.http.llm_service_client.get_settings", return_value=settings), patch(
-            "app.infrastructure.http.llm_client.get_settings", return_value=settings
+        with (
+            patch("app.infrastructure.http.llm_service_client.get_settings", return_value=settings),
+            patch("app.infrastructure.http.llm_client.get_settings", return_value=settings),
         ):
             assert isinstance(llm_client(), LlmClient)
 

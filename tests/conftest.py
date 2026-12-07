@@ -67,6 +67,7 @@ from app.services.transcriptionService import (  # noqa: E402
 # DB mock — evita conexão real com PostgreSQL nos testes de rota
 # ---------------------------------------------------------------------------
 
+
 async def mock_get_db():
     yield MagicMock(spec=AsyncSession)
 
@@ -74,6 +75,7 @@ async def mock_get_db():
 # ---------------------------------------------------------------------------
 # DB real em SQLite — usado pelos testes de repositório/modelos
 # ---------------------------------------------------------------------------
+
 
 @pytest.fixture
 async def db_engine():
@@ -143,6 +145,7 @@ async def persisted_user(db_session, seeded_permissions):
 # Usuários mock
 # ---------------------------------------------------------------------------
 
+
 def make_mock_user(permissions: tuple[str, ...] = (TremPermission.FILE_EDITOR.value,)) -> User:
     return User(
         id="00000000-0000-0000-0000-000000000001",
@@ -169,6 +172,7 @@ async def _user_ai():
 # ---------------------------------------------------------------------------
 # Fixtures de client HTTP
 # ---------------------------------------------------------------------------
+
 
 def _authenticated_as(user_factory):
     """
@@ -245,6 +249,7 @@ def transcription_jobs(tmp_path):
 # Fixtures de arquivos PDF
 # ---------------------------------------------------------------------------
 
+
 @pytest.fixture
 def sample_pdf_bytes():
     pdf = pikepdf.new()
@@ -310,6 +315,7 @@ def protected_pdf_bytes():
 # ---------------------------------------------------------------------------
 # Fixtures de imagem
 # ---------------------------------------------------------------------------
+
 
 @pytest.fixture
 def sample_png_bytes():

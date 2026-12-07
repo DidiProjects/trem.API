@@ -12,6 +12,7 @@ Revises: 009
 Create Date: 2026-11-17 00:00:00.000000
 
 """
+
 import hashlib
 from pathlib import Path
 from typing import Sequence, Union
@@ -39,8 +40,13 @@ def upgrade() -> None:
     op.create_table(
         "hub_services",
         sa.Column("id", sa.Uuid(as_uuid=True), primary_key=True, server_default=sa.text("gen_random_uuid()")),
-        sa.Column("permission_id", sa.Uuid(as_uuid=True),
-                  sa.ForeignKey("permissions.id", ondelete="CASCADE"), nullable=False, unique=True),
+        sa.Column(
+            "permission_id",
+            sa.Uuid(as_uuid=True),
+            sa.ForeignKey("permissions.id", ondelete="CASCADE"),
+            nullable=False,
+            unique=True,
+        ),
         sa.Column("name", sa.String(100), nullable=False),
         sa.Column("description", sa.Text, nullable=True),
         sa.Column("url", sa.String(500), nullable=True),
@@ -60,28 +66,43 @@ def upgrade() -> None:
     """)
     bind = op.get_bind()
     for slug, name, _ in SERVICES:
-        bind.execute(sa.text("""
+        bind.execute(
+            sa.text("""
             INSERT INTO permissions (name, description, application_id)
             SELECT :slug, :name, id FROM applications WHERE slug = 'hub'
             ON CONFLICT ON CONSTRAINT uq_permissions_application_id_name DO NOTHING
-        """), {"slug": slug, "name": name})
+        """),
+            {"slug": slug, "name": name},
+        )
 
     # Every hub permission becomes a service, the known ones with their details.
     for position, (slug, name, description) in enumerate(SERVICES):
         logo = (LOGOS / f"{slug}.svg").read_bytes()
-        bind.execute(sa.text("""
+        bind.execute(
+            sa.text("""
             INSERT INTO hub_services (permission_id, name, description, position, logo, logo_type, logo_version)
             SELECT p.id, :name, :description, :position, :logo, 'image/svg+xml', :version
             FROM permissions p JOIN applications a ON a.id = p.application_id
             WHERE a.slug = 'hub' AND p.name = :slug
-        """), {"slug": slug, "name": name, "description": description, "position": position,
-               "logo": logo, "version": hashlib.sha256(logo).hexdigest()[:16]})
-    bind.execute(sa.text("""
+        """),
+            {
+                "slug": slug,
+                "name": name,
+                "description": description,
+                "position": position,
+                "logo": logo,
+                "version": hashlib.sha256(logo).hexdigest()[:16],
+            },
+        )
+    bind.execute(
+        sa.text("""
         INSERT INTO hub_services (permission_id, name, description, position)
         SELECT p.id, p.name, p.description, :position + row_number() OVER (ORDER BY p.name)
         FROM permissions p JOIN applications a ON a.id = p.application_id
         WHERE a.slug = 'hub' AND NOT EXISTS (SELECT 1 FROM hub_services s WHERE s.permission_id = p.id)
-    """), {"position": len(SERVICES) - 1})
+    """),
+        {"position": len(SERVICES) - 1},
+    )
 
 
 def downgrade() -> None:

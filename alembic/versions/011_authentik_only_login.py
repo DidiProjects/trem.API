@@ -12,6 +12,7 @@ Revises: 010
 Create Date: 2026-11-22 00:00:00.000000
 
 """
+
 from typing import Sequence, Union
 
 import sqlalchemy as sa
@@ -37,9 +38,17 @@ def upgrade() -> None:
     op.drop_index("ix_users_status", table_name="users")
     op.drop_constraint("users_approved_by_fkey", "users", type_="foreignkey")
     for column in (
-        "password_hash", "status", "must_change_password", "provisional_password_sent_at",
-        "last_login_at", "email_verified_at", "approved_at", "approved_by",
-        "totp_secret", "totp_enabled_at", "totp_last_step",
+        "password_hash",
+        "status",
+        "must_change_password",
+        "provisional_password_sent_at",
+        "last_login_at",
+        "email_verified_at",
+        "approved_at",
+        "approved_by",
+        "totp_secret",
+        "totp_enabled_at",
+        "totp_last_step",
     ):
         op.drop_column("users", column)
 
@@ -50,17 +59,24 @@ def downgrade() -> None:
     op.add_column("users", sa.Column("status", sa.String(20), nullable=False, server_default="active"))
     op.alter_column("users", "status", server_default="blocked")
     op.create_index("ix_users_status", "users", ["status"])
-    op.create_check_constraint("ck_users_status", "users", "status IN (" + ", ".join(f"'{s}'" for s in _STATUSES) + ")")
-    op.add_column("users", sa.Column("must_change_password", sa.Boolean, nullable=False, server_default="false"))
+    op.create_check_constraint(
+        "ck_users_status", "users", "status IN (" + ", ".join(f"'{s}'" for s in _STATUSES) + ")"
+    )
+    op.add_column(
+        "users", sa.Column("must_change_password", sa.Boolean, nullable=False, server_default="false")
+    )
     op.alter_column("users", "must_change_password", server_default="true")
-    op.add_column("users", sa.Column("provisional_password_sent_at", sa.TIMESTAMP(timezone=True), nullable=True))
+    op.add_column(
+        "users", sa.Column("provisional_password_sent_at", sa.TIMESTAMP(timezone=True), nullable=True)
+    )
     op.add_column("users", sa.Column("last_login_at", sa.TIMESTAMP(timezone=True), nullable=True))
     op.add_column("users", sa.Column("email_verified_at", sa.TIMESTAMP(timezone=True), nullable=True))
     op.add_column("users", sa.Column("approved_at", sa.TIMESTAMP(timezone=True), nullable=True))
     op.add_column(
         "users",
         sa.Column(
-            "approved_by", sa.Uuid(as_uuid=True),
+            "approved_by",
+            sa.Uuid(as_uuid=True),
             sa.ForeignKey("users.id", ondelete="SET NULL", name="users_approved_by_fkey"),
             nullable=True,
         ),
@@ -72,7 +88,9 @@ def downgrade() -> None:
     op.create_table(
         "refresh_tokens",
         sa.Column("id", sa.Uuid(as_uuid=True), primary_key=True, server_default=sa.text("gen_random_uuid()")),
-        sa.Column("user_id", sa.Uuid(as_uuid=True), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
+        sa.Column(
+            "user_id", sa.Uuid(as_uuid=True), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+        ),
         sa.Column("token_hash", sa.Text, nullable=False, unique=True),
         sa.Column("expires_at", sa.TIMESTAMP(timezone=True), nullable=False),
         sa.Column("revoked", sa.Boolean, nullable=False, server_default="false"),
@@ -81,12 +99,14 @@ def downgrade() -> None:
         sa.Column("user_agent", sa.Text, nullable=True),
         sa.Column("family_id", sa.Uuid(as_uuid=True), nullable=False),
         sa.Column(
-            "replaced_by", sa.Uuid(as_uuid=True),
+            "replaced_by",
+            sa.Uuid(as_uuid=True),
             sa.ForeignKey("refresh_tokens.id", ondelete="SET NULL", name="refresh_tokens_replaced_by_fkey"),
             nullable=True,
         ),
         sa.Column(
-            "application_id", sa.Uuid(as_uuid=True),
+            "application_id",
+            sa.Uuid(as_uuid=True),
             sa.ForeignKey("applications.id", ondelete="CASCADE", name="refresh_tokens_application_id_fkey"),
             nullable=False,
         ),
@@ -98,7 +118,9 @@ def downgrade() -> None:
     op.create_table(
         "email_tokens",
         sa.Column("id", sa.Uuid(as_uuid=True), primary_key=True, server_default=sa.text("gen_random_uuid()")),
-        sa.Column("user_id", sa.Uuid(as_uuid=True), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
+        sa.Column(
+            "user_id", sa.Uuid(as_uuid=True), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+        ),
         sa.Column("purpose", sa.String(30), nullable=False),
         sa.Column("token_hash", sa.String(64), nullable=False, unique=True),
         sa.Column("expires_at", sa.TIMESTAMP(timezone=True), nullable=False),
@@ -110,7 +132,9 @@ def downgrade() -> None:
     op.create_table(
         "mfa_recovery_codes",
         sa.Column("id", sa.Uuid(as_uuid=True), primary_key=True, server_default=sa.text("gen_random_uuid()")),
-        sa.Column("user_id", sa.Uuid(as_uuid=True), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
+        sa.Column(
+            "user_id", sa.Uuid(as_uuid=True), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+        ),
         sa.Column("code_hash", sa.String(64), nullable=False, unique=True),
         sa.Column("used_at", sa.TIMESTAMP(timezone=True), nullable=True),
         sa.Column("created_at", sa.TIMESTAMP(timezone=True), nullable=False, server_default=sa.func.now()),

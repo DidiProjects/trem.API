@@ -26,15 +26,13 @@ def _to_entity(orm: ApiClientModel) -> ApiClient:
 
 
 class ApiClientRepository(BaseRepository, IApiClientRepository):
-
     def __init__(self, session: AsyncSession):
         super().__init__(session)
 
     async def get_by_key_hash(self, key_hash: str) -> Optional[ApiClient]:
         """Caminho quente: roda em toda request autenticada por API key."""
         result = await self._session.execute(
-            select(ApiClientModel)
-            .where(ApiClientModel.key_hash == key_hash)
+            select(ApiClientModel).where(ApiClientModel.key_hash == key_hash)
         )
         orm = result.scalar_one_or_none()
         return _to_entity(orm) if orm else None
@@ -43,18 +41,16 @@ class ApiClientRepository(BaseRepository, IApiClientRepository):
         cid = _as_uuid(client_id)
         if cid is None:
             return None
-        result = await self._session.execute(
-            select(ApiClientModel)
-            .where(ApiClientModel.id == cid)
-        )
+        result = await self._session.execute(select(ApiClientModel).where(ApiClientModel.id == cid))
         orm = result.scalar_one_or_none()
         return _to_entity(orm) if orm else None
 
     async def get_active_by_name(self, name: str, user_id: Optional[str]) -> Optional[ApiClient]:
         owner = ApiClientModel.user_id == _as_uuid(user_id) if user_id else ApiClientModel.user_id.is_(None)
         result = await self._session.execute(
-            select(ApiClientModel)
-            .where(ApiClientModel.name == name, owner, ApiClientModel.revoked.is_(False))
+            select(ApiClientModel).where(
+                ApiClientModel.name == name, owner, ApiClientModel.revoked.is_(False)
+            )
         )
         orm = result.scalar_one_or_none()
         return _to_entity(orm) if orm else None
@@ -69,9 +65,9 @@ class ApiClientRepository(BaseRepository, IApiClientRepository):
 
     async def count_active_by_owner(self, user_id: str) -> int:
         result = await self._session.execute(
-            select(func.count()).select_from(ApiClientModel).where(
-                ApiClientModel.user_id == _as_uuid(user_id), ApiClientModel.revoked.is_(False)
-            )
+            select(func.count())
+            .select_from(ApiClientModel)
+            .where(ApiClientModel.user_id == _as_uuid(user_id), ApiClientModel.revoked.is_(False))
         )
         return result.scalar_one()
 
@@ -86,8 +82,10 @@ class ApiClientRepository(BaseRepository, IApiClientRepository):
     ) -> ApiClient:
         ids = [i for i in (_as_uuid(p) for p in permission_ids) if i]
         permissions = (
-            await self._session.execute(select(PermissionModel).where(PermissionModel.id.in_(ids)))
-        ).scalars().all()
+            (await self._session.execute(select(PermissionModel).where(PermissionModel.id.in_(ids))))
+            .scalars()
+            .all()
+        )
         orm = ApiClientModel(
             name=name,
             key_hash=key_hash,
@@ -102,29 +100,20 @@ class ApiClientRepository(BaseRepository, IApiClientRepository):
 
     async def revoke(self, client_id: str) -> None:
         await self._session.execute(
-            update(ApiClientModel)
-            .where(ApiClientModel.id == _as_uuid(client_id))
-            .values(revoked=True)
+            update(ApiClientModel).where(ApiClientModel.id == _as_uuid(client_id)).values(revoked=True)
         )
 
     async def touch_last_used(self, client_id: str, at: datetime) -> None:
         await self._session.execute(
-            update(ApiClientModel)
-            .where(ApiClientModel.id == _as_uuid(client_id))
-            .values(last_used_at=at)
+            update(ApiClientModel).where(ApiClientModel.id == _as_uuid(client_id)).values(last_used_at=at)
         )
 
     async def list_all(self, limit: int = 50, offset: int = 0) -> list[ApiClient]:
         result = await self._session.execute(
-            select(ApiClientModel)
-            .order_by(ApiClientModel.created_at.desc())
-            .limit(limit)
-            .offset(offset)
+            select(ApiClientModel).order_by(ApiClientModel.created_at.desc()).limit(limit).offset(offset)
         )
         return [_to_entity(row) for row in result.scalars().all()]
 
     async def count_all(self) -> int:
-        result = await self._session.execute(
-            select(func.count()).select_from(ApiClientModel)
-        )
+        result = await self._session.execute(select(func.count()).select_from(ApiClientModel))
         return result.scalar_one()

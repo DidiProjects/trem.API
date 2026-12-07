@@ -56,7 +56,6 @@ def hash_api_key(raw_key: str) -> str:
 
 
 class ApiClientService:
-
     def __init__(self, session: AsyncSession):
         self._repo = ApiClientRepository(session)
         self._users = UserRepository(session)
@@ -90,9 +89,7 @@ class ApiClientService:
             # A chave nunca dá ao dono acesso que ele não tem pelo próprio login.
             beyond = set(permissions) - set(owner.permissions)
             if beyond:
-                raise AppException(
-                    f"Permissões fora das do usuário dono: {', '.join(sorted(beyond))}", 400
-                )
+                raise AppException(f"Permissões fora das do usuário dono: {', '.join(sorted(beyond))}", 400)
 
         raw_key = generate_api_key()
         client = await self._repo.create(
@@ -148,7 +145,9 @@ class ApiClientService:
         if not wanted:
             raise AppException("A chave precisa de ao menos uma permissão", 400)
         if await self._repo.count_active_by_owner(owner.id) >= OWN_KEYS_LIMIT:
-            raise AppException(f"Limite de {OWN_KEYS_LIMIT} chaves ativas. Revogue uma para criar outra.", 409)
+            raise AppException(
+                f"Limite de {OWN_KEYS_LIMIT} chaves ativas. Revogue uma para criar outra.", 409
+            )
         return await self.create_client(name, wanted, description=description, user_id=owner.id)
 
     async def list_own_keys(self, owner_id: str) -> list[ApiClient]:
@@ -172,9 +171,7 @@ class ApiClientService:
             raise ApiClientNotFoundError()
         return client
 
-    async def list_clients(
-        self, limit: int = 50, offset: int = 0
-    ) -> tuple[list[ApiClient], int]:
+    async def list_clients(self, limit: int = 50, offset: int = 0) -> tuple[list[ApiClient], int]:
         clients = await self._repo.list_all(limit=limit, offset=offset)
         total = await self._repo.count_all()
         return clients, total

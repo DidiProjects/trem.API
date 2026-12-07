@@ -12,6 +12,7 @@ from tests.conftest import make_mock_user, mock_get_db
 # PDF Routes
 # ---------------------------------------------------------------------------
 
+
 class TestPdfRoutesSplit:
     def test_split_pdf_success(self, client, sample_pdf_bytes):
         response = client.post(
@@ -168,6 +169,7 @@ class TestPdfRoutesExtractText:
 # ---------------------------------------------------------------------------
 # Auth: Bearer JWT
 # ---------------------------------------------------------------------------
+
 
 class TestPdfRoutesAuth:
     def test_no_token_returns_401(self, client_no_auth, sample_pdf_bytes):

@@ -6,6 +6,7 @@ The in-process tests never cross the proxy, which is where the production
 
     SMOKE_API_URL=https://api.didilv93.com SMOKE_API_KEY=... pytest tests/test_deployed_uploads.py
 """
+
 import os
 
 import httpx
@@ -14,9 +15,7 @@ import pytest
 API_URL = os.environ.get("SMOKE_API_URL")
 API_KEY = os.environ.get("SMOKE_API_KEY")
 
-pytestmark = pytest.mark.skipif(
-    not (API_URL and API_KEY), reason="SMOKE_API_URL and SMOKE_API_KEY not set"
-)
+pytestmark = pytest.mark.skipif(not (API_URL and API_KEY), reason="SMOKE_API_URL and SMOKE_API_KEY not set")
 
 MB = 1024 * 1024
 
@@ -64,9 +63,7 @@ def test_transcription_part_goes_through_the_proxy():
     # server keeps nothing and no transcription runs.
     base = f"{API_URL.rstrip('/')}/movie/transcribe/uploads"
     headers = {"X-API-Key": API_KEY}
-    created = httpx.post(
-        base, headers=headers, json={"filename": "smoke.mp4", "size": 60 * MB}, timeout=30
-    )
+    created = httpx.post(base, headers=headers, json={"filename": "smoke.mp4", "size": 60 * MB}, timeout=30)
     assert created.status_code == 201, created.text[:200]
     upload = created.json()
     try:
