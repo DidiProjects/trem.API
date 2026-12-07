@@ -1119,7 +1119,7 @@
                 "compress"
               ]
             },
-            "description": "Compress Image Endpoint\n\nComprime uma imagem.\n\n- **response_type**: \n  - `file` (padrão): Retorna o arquivo comprimido para download\n  - `json`: Retorna JSON com métricas e arquivo em base64 (ideal para Swagger)"
+            "description": "Compress Image Endpoint\n\nComprime uma imagem.\n\n- **response_type**:\n  - `file` (padrão): Retorna o arquivo comprimido para download\n  - `json`: Retorna JSON com métricas e arquivo em base64 (ideal para Swagger)"
           }
         },
         {
