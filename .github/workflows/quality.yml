@@ -1,0 +1,94 @@
+# quality: generated from claude-config setup-quality template python v1
+name: quality
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+      - run: pip install ruff==0.17.6
+      - run: ruff check .
+        continue-on-error: true # debt: #80
+      - run: ruff format --check .
+
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: app_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d app_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql+asyncpg://postgres:test@localhost:5432/app_test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+          cache: pip
+      - name: Install
+        # libcairo2: the SVG tests skip without it. torch CPU-only first: the
+        # suite never loads whisper, and the CUDA wheel is ~4 GB of download.
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends libcairo2
+          python -m pip install --upgrade pip
+          pip install --index-url https://download.pytorch.org/whl/cpu torch
+          pip install -r requirements-dev.txt
+      - name: Test
+        # test_deployed_uploads.py is a smoke test against the deployed API, not a PR check.
+        run: pytest -q --tb=short --ignore=tests/test_deployed_uploads.py --junitxml=reports/junit.xml --cov=app --cov-report=xml:reports/coverage.xml
+      - name: No skipped tests
+        run: |
+          python - <<'EOF'
+          import xml.etree.ElementTree as ET
+          root = ET.parse('reports/junit.xml').getroot()
+          suites = [root] if root.tag == 'testsuite' else list(root.iter('testsuite'))
+          skipped = sum(int(s.get('skipped', 0)) for s in suites)
+          allowed = 0
+          print(f'skipped tests: {skipped} (allowed {allowed})')
+          raise SystemExit(skipped > allowed)
+          EOF
+      - name: Coverage of changed lines
+        if: github.event_name == 'pull_request'
+        run: |
+          pip install diff-cover==12.0.0
+          diff-cover reports/coverage.xml --compare-branch=origin/${{ github.base_ref }} --fail-under=80
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Dependency vulnerabilities
+        continue-on-error: true # debt: #49
+        uses: google/osv-scanner-action/osv-scanner-action@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+      - name: Static analysis
+        continue-on-error: true # debt: #81
+        run: >-
+          docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:1.188.0
+          semgrep scan --config p/default --config p/python --error --metrics=off

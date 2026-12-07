@@ -1,7 +1,6 @@
 from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
-from typing import Optional
 
 # Prefixo visível da chave. Serve para (a) reconhecer a origem em log/suporte e
 # (b) permitir que scanners de segredo (GitHub secret scanning) detectem
@@ -26,14 +25,14 @@ class ApiClient:
 
     id: str
     name: str
-    description: Optional[str]
+    description: str | None
     permissions: list[str]
     revoked: bool
-    last_used_at: Optional[datetime]
+    last_used_at: datetime | None
     created_at: datetime
     # Usuário dono da chave; None para chave de serviço, sem pessoa por trás.
-    user_id: Optional[str] = None
-    key_hint: Optional[str] = None
+    user_id: str | None = None
+    key_hint: str | None = None
 
     @property
     def is_active(self) -> bool:
@@ -61,7 +60,7 @@ class Principal:
     # A pessoa por trás da chamada: o próprio usuário, ou o dono da chave.
     # Recursos pessoais (jobs de scraping) pertencem a ela, não à chave, para
     # sobreviverem à rotação da chave e aparecerem também no login pelo authentik.
-    user_id: Optional[str] = None
+    user_id: str | None = None
 
     @property
     def is_user(self) -> bool:
@@ -75,7 +74,7 @@ class Principal:
         return key in self.permissions
 
     @classmethod
-    def from_user(cls, user) -> "Principal":
+    def from_user(cls, user) -> Principal:
         return cls(
             id=user.id,
             display_name=user.username,
@@ -85,7 +84,7 @@ class Principal:
         )
 
     @classmethod
-    def from_client(cls, client: ApiClient) -> "Principal":
+    def from_client(cls, client: ApiClient) -> Principal:
         return cls(
             id=client.id,
             display_name=client.name,

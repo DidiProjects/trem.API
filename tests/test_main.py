@@ -2,6 +2,7 @@
 Testes do app FastAPI em si: endpoints de infraestrutura, montagem dos
 routers e integridade do schema OpenAPI.
 """
+
 import pytest
 
 from app.main import app
@@ -83,6 +84,8 @@ class TestUnknownRoutes:
 
 
 class TestOwnLoginIsGone:
-    @pytest.mark.parametrize("path", ["/auth/login", "/auth/refresh", "/auth/register", "/users", "/.well-known/jwks.json"])
+    @pytest.mark.parametrize(
+        "path", ["/auth/login", "/auth/refresh", "/auth/register", "/users", "/.well-known/jwks.json"]
+    )
     def test_route_is_not_registered(self, path):
         assert path not in app.openapi()["paths"]

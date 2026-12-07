@@ -4,6 +4,7 @@ Transcription jobs: upload in parts, background processing and cleanup.
 Whisper is mocked; what is fixed here is the contract of the parts, who can see
 what, and that no file is left on disk after any outcome.
 """
+
 import asyncio
 import io
 import os
@@ -71,6 +72,7 @@ def transcribe_mock():
 # Service
 # ---------------------------------------------------------------------------
 
+
 class TestCreateUpload:
     def test_splits_size_into_parts(self, jobs):
         upload = jobs.create_upload(OWNER, "video.mp4", 10, "pt")
@@ -93,12 +95,14 @@ class TestCreateUpload:
         assert _leftovers(jobs) == []
 
     def test_rejects_when_disk_cannot_hold_the_file(self, jobs):
-        with patch(
-            "app.services.transcriptionService.shutil.disk_usage",
-            return_value=SimpleNamespace(free=5),
+        with (
+            patch(
+                "app.services.transcriptionService.shutil.disk_usage",
+                return_value=SimpleNamespace(free=5),
+            ),
+            pytest.raises(TranscriptionJobError) as exc,
         ):
-            with pytest.raises(TranscriptionJobError) as exc:
-                jobs.create_upload(OWNER, "video.mp4", 10, None)
+            jobs.create_upload(OWNER, "video.mp4", 10, None)
         assert exc.value.status_code == 507
         assert _leftovers(jobs) == []
 
@@ -270,6 +274,7 @@ class TestSweep:
 # Routes
 # ---------------------------------------------------------------------------
 
+
 def _poll(client, prefix, job_id, timeout=5):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
@@ -331,37 +336,25 @@ class TestRoutes:
         assert body["error"] == "O vídeo não possui trilha de áudio"
 
     def test_invalid_upload_returns_400(self, client, transcription_jobs, prefix):
-        response = client.post(
-            f"{prefix}/transcribe/uploads", json={"filename": "planilha.xlsx", "size": 4}
-        )
+        response = client.post(f"{prefix}/transcribe/uploads", json={"filename": "planilha.xlsx", "size": 4})
         assert response.status_code == 400
 
     def test_oversized_upload_returns_413(self, client, transcription_jobs, prefix):
-        response = client.post(
-            f"{prefix}/transcribe/uploads", json={"filename": "video.mp4", "size": 2048}
-        )
+        response = client.post(f"{prefix}/transcribe/uploads", json={"filename": "video.mp4", "size": 2048})
         assert response.status_code == 413
 
     def test_wrong_part_length_returns_400(self, client, transcription_jobs, prefix):
-        upload = client.post(
-            f"{prefix}/transcribe/uploads", json={"filename": "video.mp4", "size": 6}
-        ).json()
-        response = client.put(
-            f"{prefix}/transcribe/uploads/{upload['upload_id']}/parts/0", content=b"01"
-        )
+        upload = client.post(f"{prefix}/transcribe/uploads", json={"filename": "video.mp4", "size": 6}).json()
+        response = client.put(f"{prefix}/transcribe/uploads/{upload['upload_id']}/parts/0", content=b"01")
         assert response.status_code == 400
 
     def test_complete_with_missing_parts_returns_409(self, client, transcription_jobs, prefix):
-        upload = client.post(
-            f"{prefix}/transcribe/uploads", json={"filename": "video.mp4", "size": 6}
-        ).json()
+        upload = client.post(f"{prefix}/transcribe/uploads", json={"filename": "video.mp4", "size": 6}).json()
         response = client.post(f"{prefix}/transcribe/uploads/{upload['upload_id']}/complete")
         assert response.status_code == 409
 
     def test_abort_removes_upload(self, client, transcription_jobs, prefix):
-        upload = client.post(
-            f"{prefix}/transcribe/uploads", json={"filename": "video.mp4", "size": 6}
-        ).json()
+        upload = client.post(f"{prefix}/transcribe/uploads", json={"filename": "video.mp4", "size": 6}).json()
         base = f"{prefix}/transcribe/uploads/{upload['upload_id']}"
         assert client.delete(base).status_code == 204
         assert client.post(f"{base}/complete").status_code == 404
@@ -371,20 +364,27 @@ class TestRoutes:
         assert client.get(f"{prefix}/transcribe/jobs/nope").status_code == 404
 
     def test_requires_authentication(self, client_no_auth, transcription_jobs, prefix):
-        assert client_no_auth.post(
-            f"{prefix}/transcribe/uploads", json={"filename": "video.mp4", "size": 6}
-        ).status_code == 401
+        assert (
+            client_no_auth.post(
+                f"{prefix}/transcribe/uploads", json={"filename": "video.mp4", "size": 6}
+            ).status_code
+            == 401
+        )
         assert client_no_auth.get(f"{prefix}/transcribe/jobs/x").status_code == 401
 
     def test_requires_file_editor_profile(self, client_airline, transcription_jobs, prefix):
-        assert client_airline.post(
-            f"{prefix}/transcribe/uploads", json={"filename": "video.mp4", "size": 6}
-        ).status_code == 403
+        assert (
+            client_airline.post(
+                f"{prefix}/transcribe/uploads", json={"filename": "video.mp4", "size": 6}
+            ).status_code
+            == 403
+        )
 
 
 # ---------------------------------------------------------------------------
 # Startup
 # ---------------------------------------------------------------------------
+
 
 def test_startup_wipes_storage_and_shutdown_stops_the_sweeper(tmp_path):
     from app import main
@@ -394,8 +394,9 @@ def test_startup_wipes_storage_and_shutdown_stops_the_sweeper(tmp_path):
     settings = SimpleNamespace(UPLOAD_DIR=str(tmp_path))
 
     async def run():
-        with patch.object(main, "get_settings", return_value=settings), patch.object(
-            main, "get_transcription_jobs", return_value=jobs
+        with (
+            patch.object(main, "get_settings", return_value=settings),
+            patch.object(main, "get_transcription_jobs", return_value=jobs),
         ):
             async with main.lifespan(main.app):
                 assert _leftovers(jobs) == []

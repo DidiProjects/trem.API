@@ -1,7 +1,7 @@
 import io
 import os
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest.mock import MagicMock
 
 # ---------------------------------------------------------------------------
@@ -27,23 +27,22 @@ os.environ.update(
     }
 )
 
-import pikepdf  # noqa: E402
-import pymupdf as fitz  # noqa: E402
-import pytest  # noqa: E402
-from fastapi.testclient import TestClient  # noqa: E402
-from sqlalchemy import event  # noqa: E402
-from sqlalchemy.ext.asyncio import (  # noqa: E402
+import pikepdf
+import pymupdf as fitz
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import event
+from sqlalchemy.ext.asyncio import (
     AsyncSession,
     async_sessionmaker,
     create_async_engine,
 )
-from sqlalchemy.pool import StaticPool  # noqa: E402
+from sqlalchemy.pool import StaticPool
 
-from app.core.config import get_settings  # noqa: E402
+from app.core.config import get_settings
 
 get_settings.cache_clear()
 
-from app.main import app  # noqa: E402
 from app.api.v1.dependencies import (  # noqa: E402
     authenticated_user_or_none,
     get_current_user,
@@ -57,15 +56,16 @@ from app.infrastructure.database.models import (  # noqa: E402
     PermissionModel,
     UserModel,
 )
+from app.main import app  # noqa: E402
 from app.services.transcriptionService import (  # noqa: E402
     TranscriptionJobs,
     get_transcription_jobs,
 )
 
-
 # ---------------------------------------------------------------------------
 # DB mock — evita conexão real com PostgreSQL nos testes de rota
 # ---------------------------------------------------------------------------
+
 
 async def mock_get_db():
     yield MagicMock(spec=AsyncSession)
@@ -74,6 +74,7 @@ async def mock_get_db():
 # ---------------------------------------------------------------------------
 # DB real em SQLite — usado pelos testes de repositório/modelos
 # ---------------------------------------------------------------------------
+
 
 @pytest.fixture
 async def db_engine():
@@ -143,14 +144,15 @@ async def persisted_user(db_session, seeded_permissions):
 # Usuários mock
 # ---------------------------------------------------------------------------
 
+
 def make_mock_user(permissions: tuple[str, ...] = (TremPermission.FILE_EDITOR.value,)) -> User:
     return User(
         id="00000000-0000-0000-0000-000000000001",
         username="testuser",
         email="test@example.com",
         permissions=list(permissions),
-        created_at=datetime.now(timezone.utc),
-        updated_at=datetime.now(timezone.utc),
+        created_at=datetime.now(UTC),
+        updated_at=datetime.now(UTC),
     )
 
 
@@ -169,6 +171,7 @@ async def _user_ai():
 # ---------------------------------------------------------------------------
 # Fixtures de client HTTP
 # ---------------------------------------------------------------------------
+
 
 def _authenticated_as(user_factory):
     """
@@ -245,6 +248,7 @@ def transcription_jobs(tmp_path):
 # Fixtures de arquivos PDF
 # ---------------------------------------------------------------------------
 
+
 @pytest.fixture
 def sample_pdf_bytes():
     pdf = pikepdf.new()
@@ -310,6 +314,7 @@ def protected_pdf_bytes():
 # ---------------------------------------------------------------------------
 # Fixtures de imagem
 # ---------------------------------------------------------------------------
+
 
 @pytest.fixture
 def sample_png_bytes():

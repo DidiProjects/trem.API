@@ -1,0 +1,5 @@
+{
+  "onEdit": {
+    "*.py": "docker run --rm -v \"{root}:/src\" -w /src ghcr.io/astral-sh/ruff:0.17.6 format --check {file}"
+  }
+}

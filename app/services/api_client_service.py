@@ -1,7 +1,6 @@
 import hashlib
 import secrets
-from datetime import datetime, timezone
-from typing import Optional
+from datetime import UTC, datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -16,7 +15,6 @@ from app.domain.entities.user import User
 from app.repositories.api_client_repository import ApiClientRepository
 from app.repositories.permission_repository import PermissionRepository
 from app.repositories.user_repository import UserRepository
-
 
 # "trem_" plus four random characters: recognisable, and far too short to guess the rest from.
 KEY_HINT_LENGTH = len(API_KEY_PREFIX) + 4
@@ -56,7 +54,6 @@ def hash_api_key(raw_key: str) -> str:
 
 
 class ApiClientService:
-
     def __init__(self, session: AsyncSession):
         self._repo = ApiClientRepository(session)
         self._users = UserRepository(session)
@@ -66,8 +63,8 @@ class ApiClientService:
         self,
         name: str,
         permissions: list[str],
-        description: Optional[str] = None,
-        user_id: Optional[str] = None,
+        description: str | None = None,
+        user_id: str | None = None,
     ) -> tuple[ApiClient, str]:
         """
         Cria o cliente e devolve (cliente, chave_em_claro).
@@ -90,9 +87,7 @@ class ApiClientService:
             # A chave nunca dá ao dono acesso que ele não tem pelo próprio login.
             beyond = set(permissions) - set(owner.permissions)
             if beyond:
-                raise AppException(
-                    f"Permissões fora das do usuário dono: {', '.join(sorted(beyond))}", 400
-                )
+                raise AppException(f"Permissões fora das do usuário dono: {', '.join(sorted(beyond))}", 400)
 
         raw_key = generate_api_key()
         client = await self._repo.create(
@@ -105,7 +100,7 @@ class ApiClientService:
         )
         return client, raw_key
 
-    async def authenticate(self, raw_key: str) -> Optional[ApiClient]:
+    async def authenticate(self, raw_key: str) -> ApiClient | None:
         """
         Resolve uma chave crua em cliente ativo, ou None.
 
@@ -128,13 +123,13 @@ class ApiClientService:
                 return None
             client.permissions = sorted(set(client.permissions) & set(owner.permissions))
 
-        await self._repo.touch_last_used(client.id, datetime.now(timezone.utc))
+        await self._repo.touch_last_used(client.id, datetime.now(UTC))
         return client
 
     # --- Keys a user manages for themselves ---
 
     async def create_own_key(
-        self, owner: User, name: str, permissions: Optional[list[str]], description: Optional[str] = None
+        self, owner: User, name: str, permissions: list[str] | None, description: str | None = None
     ) -> tuple[ApiClient, str]:
         """
         A key of this API (trem:*), within the owner's own permissions and never admin:
@@ -148,7 +143,9 @@ class ApiClientService:
         if not wanted:
             raise AppException("A chave precisa de ao menos uma permissão", 400)
         if await self._repo.count_active_by_owner(owner.id) >= OWN_KEYS_LIMIT:
-            raise AppException(f"Limite de {OWN_KEYS_LIMIT} chaves ativas. Revogue uma para criar outra.", 409)
+            raise AppException(
+                f"Limite de {OWN_KEYS_LIMIT} chaves ativas. Revogue uma para criar outra.", 409
+            )
         return await self.create_client(name, wanted, description=description, user_id=owner.id)
 
     async def list_own_keys(self, owner_id: str) -> list[ApiClient]:
@@ -172,9 +169,7 @@ class ApiClientService:
             raise ApiClientNotFoundError()
         return client
 
-    async def list_clients(
-        self, limit: int = 50, offset: int = 0
-    ) -> tuple[list[ApiClient], int]:
+    async def list_clients(self, limit: int = 50, offset: int = 0) -> tuple[list[ApiClient], int]:
         clients = await self._repo.list_all(limit=limit, offset=offset)
         total = await self._repo.count_all()
         return clients, total

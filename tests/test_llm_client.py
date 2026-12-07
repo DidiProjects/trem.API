@@ -3,6 +3,7 @@ Testes do LlmClient — cliente HTTP para o llama-server do trem-llm.
 
 Usa httpx.MockTransport, como test_airline_client.py.
 """
+
 from unittest.mock import patch
 
 import httpx

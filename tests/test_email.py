@@ -6,6 +6,7 @@ Testes dos dois caminhos de email da API:
 
 smtplib.SMTP é sempre mockado: nenhum teste abre conexão de rede.
 """
+
 import smtplib
 from unittest.mock import MagicMock, patch
 
@@ -42,6 +43,7 @@ def smtp_server():
 # emailService (feedback)
 # ---------------------------------------------------------------------------
 
+
 class TestGetEmailConfig:
     def test_reads_environment(self, monkeypatch):
         for k, v in SMTP_ENV.items():
@@ -63,9 +65,7 @@ class TestGetEmailConfig:
 
 class TestValidateEmailConfig:
     def test_complete_config_is_valid(self):
-        assert validate_email_config(
-            {"recipient": "a@b.com", "smtp_user": "u", "smtp_password": "p"}
-        ) is True
+        assert validate_email_config({"recipient": "a@b.com", "smtp_user": "u", "smtp_password": "p"}) is True
 
     @pytest.mark.parametrize("missing", ["recipient", "smtp_user", "smtp_password"])
     def test_missing_field_is_invalid(self, missing):
@@ -74,9 +74,7 @@ class TestValidateEmailConfig:
         assert validate_email_config(config) is False
 
     def test_empty_string_is_invalid(self):
-        assert validate_email_config(
-            {"recipient": "", "smtp_user": "u", "smtp_password": "p"}
-        ) is False
+        assert validate_email_config({"recipient": "", "smtp_user": "u", "smtp_password": "p"}) is False
 
 
 class TestSendFeedbackEmail:
@@ -171,6 +169,7 @@ class TestSendFeedbackEmail:
 # SmtpEmailClient (senha provisória)
 # ---------------------------------------------------------------------------
 
+
 def _settings_with(**overrides):
     from app.core.config import Settings, get_settings
 
@@ -188,9 +187,7 @@ def configured_settings():
         EMAIL_SMTP_PASSWORD="senha-smtp",
         EMAIL_RECIPIENT="destino@example.com",
     )
-    with patch(
-        "app.infrastructure.email.smtp_client.get_settings", return_value=settings
-    ):
+    with patch("app.infrastructure.email.smtp_client.get_settings", return_value=settings):
         yield settings
 
 
@@ -205,9 +202,7 @@ class TestSmtpEmailClientFeedback:
             EMAIL_SMTP_PASSWORD="p",
             EMAIL_RECIPIENT=None,
         )
-        with patch(
-            "app.infrastructure.email.smtp_client.get_settings", return_value=no_recipient
-        ):
+        with patch("app.infrastructure.email.smtp_client.get_settings", return_value=no_recipient):
             with pytest.raises(EmailSendError):
                 await SmtpEmailClient().send_feedback("bug", "algo quebrou")
 

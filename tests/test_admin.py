@@ -2,6 +2,7 @@
 API de administração (/admin/applications) contra o SQLite da suíte, autenticada com um
 token do authentik de admin com segundo fator.
 """
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -17,7 +18,9 @@ async def ctx(db_session, seeded_permissions, authentik_login):
         await db_session.commit()
 
     app.dependency_overrides[get_db] = _db
-    http = TestClient(app, base_url="https://testserver", headers={"Authorization": f"Bearer {admin_token()}"})
+    http = TestClient(
+        app, base_url="https://testserver", headers={"Authorization": f"Bearer {admin_token()}"}
+    )
     yield http, db_session
     app.dependency_overrides.clear()
 
@@ -31,7 +34,9 @@ class TestApplications:
 
     def test_new_application_and_permission(self, ctx):
         http, _ = ctx
-        assert http.post("/admin/applications", json={"slug": "financas", "name": "Finanças"}).status_code == 201
+        assert (
+            http.post("/admin/applications", json={"slug": "financas", "name": "Finanças"}).status_code == 201
+        )
         created = http.post("/admin/applications/financas/permissions", json={"name": "read"})
         assert created.status_code == 201 and created.json()["key"] == "financas:read"
 
@@ -76,14 +81,20 @@ class TestAccess:
     def test_admin_without_the_second_factor_is_refused(self, ctx):
         http, _ = ctx
         token = authentik_token("chefe", groups=["trem:admin"], amr=["pwd"])
-        assert http.get("/admin/applications", headers={"Authorization": f"Bearer {token}"}).status_code == 403
+        assert (
+            http.get("/admin/applications", headers={"Authorization": f"Bearer {token}"}).status_code == 403
+        )
 
     def test_a_token_for_another_client_is_refused(self, ctx):
         http, _ = ctx
         token = authentik_token("chefe", groups=["trem:admin"], amr=["pwd", "mfa"], aud="seerr")
-        assert http.get("/admin/applications", headers={"Authorization": f"Bearer {token}"}).status_code == 401
+        assert (
+            http.get("/admin/applications", headers={"Authorization": f"Bearer {token}"}).status_code == 401
+        )
 
     def test_not_admin_is_refused(self, ctx):
         http, _ = ctx
         token = authentik_token("ana", groups=["trem:ai"], amr=["pwd", "mfa"])
-        assert http.get("/admin/applications", headers={"Authorization": f"Bearer {token}"}).status_code == 403
+        assert (
+            http.get("/admin/applications", headers={"Authorization": f"Bearer {token}"}).status_code == 403
+        )

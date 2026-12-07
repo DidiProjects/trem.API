@@ -1,5 +1,4 @@
 from datetime import datetime
-from typing import Optional
 from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -9,7 +8,7 @@ from app.domain.entities.permission import PERMISSION_NAME_PATTERN
 SERVICE_SLUG_PATTERN = PERMISSION_NAME_PATTERN
 
 
-def _check_url(value: Optional[str]) -> Optional[str]:
+def _check_url(value: str | None) -> str | None:
     if value is None or value == "":
         return None
     parts = urlsplit(value)
@@ -25,15 +24,17 @@ def _check_url(value: Optional[str]) -> Optional[str]:
 class HubServiceCreate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
-    slug: str = Field(pattern=SERVICE_SLUG_PATTERN, description="Vira a permissão hub:<slug>; não muda depois")
+    slug: str = Field(
+        pattern=SERVICE_SLUG_PATTERN, description="Vira a permissão hub:<slug>; não muda depois"
+    )
     name: str = Field(min_length=1, max_length=100)
-    description: Optional[str] = Field(default=None, max_length=500)
-    url: Optional[str] = Field(default=None, max_length=500, description="http(s)://host[:porta][/caminho]")
+    description: str | None = Field(default=None, max_length=500)
+    url: str | None = Field(default=None, max_length=500, description="http(s)://host[:porta][/caminho]")
     enabled: bool = True
 
     @field_validator("url")
     @classmethod
-    def check_url(cls, v: Optional[str]) -> Optional[str]:
+    def check_url(cls, v: str | None) -> str | None:
         return _check_url(v)
 
 
@@ -42,14 +43,14 @@ class HubServiceUpdate(BaseModel):
 
     model_config = ConfigDict(str_strip_whitespace=True)
 
-    name: Optional[str] = Field(default=None, min_length=1, max_length=100)
-    description: Optional[str] = Field(default=None, max_length=500)
-    url: Optional[str] = Field(default=None, max_length=500)
-    enabled: Optional[bool] = None
+    name: str | None = Field(default=None, min_length=1, max_length=100)
+    description: str | None = Field(default=None, max_length=500)
+    url: str | None = Field(default=None, max_length=500)
+    enabled: bool | None = None
 
     @field_validator("url")
     @classmethod
-    def check_url(cls, v: Optional[str]) -> Optional[str]:
+    def check_url(cls, v: str | None) -> str | None:
         return _check_url(v)
 
 
@@ -62,19 +63,19 @@ class HubServiceResponse(BaseModel):
 
     slug: str
     name: str
-    description: Optional[str]
+    description: str | None
     url: str
-    logo_url: Optional[str] = Field(description="Caminho na API; muda quando o logo muda")
+    logo_url: str | None = Field(description="Caminho na API; muda quando o logo muda")
 
 
 class HubServiceAdminResponse(BaseModel):
     slug: str
     permission: str
     name: str
-    description: Optional[str]
-    url: Optional[str]
+    description: str | None
+    url: str | None
     enabled: bool
     position: int
-    logo_url: Optional[str]
+    logo_url: str | None
     created_at: datetime
     updated_at: datetime

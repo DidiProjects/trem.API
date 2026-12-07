@@ -1,4 +1,5 @@
 """Account changes pushed by authentik (trem.AUTH account-events.yaml)."""
+
 import hmac
 
 from fastapi import APIRouter, Depends, Header, HTTPException, status

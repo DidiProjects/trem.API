@@ -15,6 +15,7 @@ Uso:
 No servidor, dentro do container:
     docker exec -it trem-api python -m scripts.manage_api_clients list
 """
+
 import argparse
 import asyncio
 import sys

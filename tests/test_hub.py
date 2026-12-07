@@ -1,4 +1,5 @@
 """Catalog of trem.FRONT services (/hub, /admin/hub) against the suite's SQLite."""
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -17,7 +18,9 @@ async def ctx(db_session, seeded_permissions, authentik_login):
         await db_session.commit()
 
     app.dependency_overrides[get_db] = _db
-    admin_http = TestClient(app, base_url="https://testserver", headers={"Authorization": f"Bearer {admin_token()}"})
+    admin_http = TestClient(
+        app, base_url="https://testserver", headers={"Authorization": f"Bearer {admin_token()}"}
+    )
     yield admin_http, _person
     app.dependency_overrides.clear()
 
@@ -52,10 +55,14 @@ class TestAdmin:
         _create(admin)
         assert admin.post("/admin/hub/services", json={"slug": "immich", "name": "Outro"}).status_code == 409
 
-    @pytest.mark.parametrize("url", ["ftp://host", "javascript:alert(1)", "http://", "http://u:p@host", "http://a b"])
+    @pytest.mark.parametrize(
+        "url", ["ftp://host", "javascript:alert(1)", "http://", "http://u:p@host", "http://a b"]
+    )
     async def test_only_plain_http_addresses(self, ctx, url):
         admin, _ = ctx
-        assert admin.post("/admin/hub/services", json={"slug": "x1", "name": "X", "url": url}).status_code == 422
+        assert (
+            admin.post("/admin/hub/services", json={"slug": "x1", "name": "X", "url": url}).status_code == 422
+        )
 
     async def test_update_only_what_is_sent_and_null_clears(self, ctx):
         admin, _ = ctx
@@ -68,7 +75,9 @@ class TestAdmin:
         admin, _ = ctx
         for slug in ("immich", "radarr", "sonarr"):
             _create(admin, slug)
-        ordered = admin.put("/admin/hub/services/order", json={"slugs": ["sonarr", "immich", "radarr"]}).json()
+        ordered = admin.put(
+            "/admin/hub/services/order", json={"slugs": ["sonarr", "immich", "radarr"]}
+        ).json()
         assert [s["slug"] for s in ordered] == ["sonarr", "immich", "radarr"]
         assert admin.put("/admin/hub/services/order", json={"slugs": ["sonarr", "immich"]}).status_code == 409
 
@@ -112,14 +121,19 @@ class TestAccess:
 
 class TestLogo:
     def _upload(self, http, data, slug="immich"):
-        return http.put(f"/admin/hub/services/{slug}/logo", files={"file": ("logo", data, "application/octet-stream")})
+        return http.put(
+            f"/admin/hub/services/{slug}/logo", files={"file": ("logo", data, "application/octet-stream")}
+        )
 
-    @pytest.mark.parametrize("data,kind", [
-        (PNG, "image/png"),
-        (b"RIFF\x10\x00\x00\x00WEBPVP8 " + b"\x00" * 16, "image/webp"),
-        (SVG, "image/svg+xml"),
-        (b'<?xml version="1.0"?>\n' + SVG, "image/svg+xml"),
-    ])
+    @pytest.mark.parametrize(
+        "data,kind",
+        [
+            (PNG, "image/png"),
+            (b"RIFF\x10\x00\x00\x00WEBPVP8 " + b"\x00" * 16, "image/webp"),
+            (SVG, "image/svg+xml"),
+            (b'<?xml version="1.0"?>\n' + SVG, "image/svg+xml"),
+        ],
+    )
     async def test_type_comes_from_the_bytes(self, ctx, data, kind):
         admin, _ = ctx
         _create(admin)

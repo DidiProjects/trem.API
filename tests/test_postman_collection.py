@@ -1,4 +1,5 @@
 """The committed Postman collection must match the routes; regenerate it with scripts.build_postman_collection."""
+
 import json
 from pathlib import Path
 

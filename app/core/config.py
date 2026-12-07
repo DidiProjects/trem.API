@@ -1,5 +1,4 @@
 from functools import lru_cache
-from typing import Optional
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -47,18 +46,18 @@ class Settings(BaseSettings):
     EMAIL_SMTP_PORT: int = 587
     EMAIL_SMTP_USER: str = ""
     EMAIL_SMTP_PASSWORD: str = ""
-    EMAIL_RECIPIENT: Optional[str] = None
+    EMAIL_RECIPIENT: str | None = None
 
     # API aérea (mesma rede Docker)
-    AIRLINE_API_URL: Optional[str] = None
-    AIRLINE_API_KEY: Optional[str] = None
+    AIRLINE_API_URL: str | None = None
+    AIRLINE_API_KEY: str | None = None
     AIRLINE_API_TIMEOUT: int = 30
 
     # LLM (trem-llm, internal Docker network). The synchronous endpoint must be
     # reached without Cloudflare or nginx (100 s / 60 s); over the public URL,
     # use /llm/jobs. A model reload after idle sleep alone takes ~3.5 min.
-    LLM_API_URL: Optional[str] = None
-    LLM_API_KEY: Optional[str] = None
+    LLM_API_URL: str | None = None
+    LLM_API_KEY: str | None = None
     LLM_TIMEOUT: int = 600
     LLM_MAX_TOKENS: int = 2048
     LLM_QUEUE_SIZE: int = 10
@@ -73,13 +72,13 @@ class Settings(BaseSettings):
     # its resources; on a full day the session waits in its queue for hours, and requests wait
     # with it. Its local entry, from the physical server:
     # https://<LOCAL_HOST>:8444, with the name mapped to the VM by --add-host.
-    SCRIPTS_SERVICES_URL: Optional[str] = None
-    SCRIPTS_TOKEN_URL: Optional[str] = None  # authentik's token endpoint (client credentials)
-    SCRIPTS_CLIENT_ID: Optional[str] = None
-    SCRIPTS_CLIENT_SECRET: Optional[str] = None
+    SCRIPTS_SERVICES_URL: str | None = None
+    SCRIPTS_TOKEN_URL: str | None = None  # authentik's token endpoint (client credentials)
+    SCRIPTS_CLIENT_ID: str | None = None
+    SCRIPTS_CLIENT_SECRET: str | None = None
     # Signs the platform's webhooks to /internal/serverscripts/events (shown once when the
     # serverScripts admin registered the client). Unset, the route answers 404.
-    SCRIPTS_CALLBACK_SECRET: Optional[str] = None
+    SCRIPTS_CALLBACK_SECRET: str | None = None
     LLM_SERVICE_NAME: str = "trem-ia"
     LLM_SERVICE_MINUTES: int = 60
     # Loading the model once the session left the queue; the queue itself has no limit.
@@ -88,8 +87,8 @@ class Settings(BaseSettings):
 
     # LinkedIn scraper orchestrator (linkedinho), internal Docker network only.
     # SCRAPER_API_KEY is the orchestrator's INTERNAL_API_KEY; it trusts X-Owner-Id only with it.
-    SCRAPER_API_URL: Optional[str] = None
-    SCRAPER_API_KEY: Optional[str] = None
+    SCRAPER_API_URL: str | None = None
+    SCRAPER_API_KEY: str | None = None
     SCRAPER_TIMEOUT: int = 30
     SCRAPER_MAX_REQUEST_SIZE: int = 3 * 1024 * 1024  # job JSON or a CV; the orchestrator caps CVs at 2 MB
 
@@ -97,6 +96,6 @@ class Settings(BaseSettings):
         return [origin.strip().rstrip("/") for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
 
 
-@lru_cache()
+@lru_cache
 def get_settings() -> Settings:
     return Settings()

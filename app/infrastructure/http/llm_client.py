@@ -5,7 +5,6 @@ import httpx
 from app.core.config import get_settings
 from app.core.exceptions import AppException
 
-
 # The smallest real inference: loads the model when trem-llm is asleep.
 WAKE_BODY = {"messages": [{"role": "user", "content": "ping"}], "max_tokens": 1, "stream": False}
 

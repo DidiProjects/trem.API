@@ -9,6 +9,7 @@ against a database whose name contains "test":
         -p 127.0.0.1:55432:5432 postgres:16-alpine
     TEST_DATABASE_URL=postgresql+asyncpg://postgres:test@127.0.0.1:55432/trem_test pytest tests/test_migrations.py
 """
+
 import asyncio
 import os
 import uuid
@@ -70,7 +71,9 @@ def seed_user(username: str, profile: str) -> uuid.UUID:
     sql(
         "INSERT INTO users (id, username, password_hash, profile_id, status, must_change_password) "
         "VALUES (:id, :u, 'x', :p, 'active', false)",
-        id=uid, u=username, p=profile_id(profile),
+        id=uid,
+        u=username,
+        p=profile_id(profile),
     )
     return uid
 
@@ -79,7 +82,10 @@ def seed_client(name: str, profile: str) -> uuid.UUID:
     cid = uuid.uuid4()
     sql(
         "INSERT INTO api_clients (id, name, key_hash, profile_id) VALUES (:id, :n, :h, :p)",
-        id=cid, n=name, h=uuid.uuid4().hex * 2, p=profile_id(profile),
+        id=cid,
+        n=name,
+        h=uuid.uuid4().hex * 2,
+        p=profile_id(profile),
     )
     return cid
 
@@ -173,11 +179,14 @@ class TestUpgrade004:
         sql("INSERT INTO users (id, username, password_hash) VALUES (:id, 'owner', 'x')", id=uid)
         sql(
             "INSERT INTO user_profiles (user_id, profile_id) VALUES (:u, :p)",
-            u=uid, p=profile_id("ai"),
+            u=uid,
+            p=profile_id("ai"),
         )
         sql(
             "INSERT INTO api_clients (id, name, key_hash, user_id) VALUES (:id, 'owned', :h, :u)",
-            id=uuid.uuid4(), h="a" * 64, u=uid,
+            id=uuid.uuid4(),
+            h="a" * 64,
+            u=uid,
         )
 
         sql("DELETE FROM users WHERE id = :id", id=uid)
@@ -209,7 +218,8 @@ class TestDowngrade004:
         for uid, name in ((ai_only, "ai-only"), (mixed, "mixed")):
             sql(
                 "INSERT INTO users (id, username, password_hash, status) VALUES (:id, :n, 'x', 'active')",
-                id=uid, n=name,
+                id=uid,
+                n=name,
             )
         for uid, profile in ((ai_only, "ai"), (mixed, "ai"), (mixed, "airline_company")):
             sql("INSERT INTO user_profiles VALUES (:u, :p)", u=uid, p=profile_id(profile))
@@ -252,10 +262,13 @@ class TestUpgrade005:
 
         names = {r[0] for r in sql("SELECT name FROM permissions")}
         assert names == ALL_PROFILES | {"admin"}
-        assert sql(
-            "SELECT count(*) FROM user_permissions l JOIN permissions p ON p.id = l.permission_id "
-            "WHERE p.name = 'admin'"
-        )[0][0] == 0
+        assert (
+            sql(
+                "SELECT count(*) FROM user_permissions l JOIN permissions p ON p.id = l.permission_id "
+                "WHERE p.name = 'admin'"
+            )[0][0]
+            == 0
+        )
 
     def test_new_permissions_need_no_migration(self, alembic_cfg):
         command.upgrade(alembic_cfg, "005")
@@ -288,7 +301,8 @@ class TestUpgrade005:
         sql(
             "INSERT INTO user_permissions (user_id, permission_id, granted_by) "
             "SELECT :u, id, :a FROM permissions WHERE name = 'ai'",
-            u=user, a=admin,
+            u=user,
+            a=admin,
         )
 
         sql("DELETE FROM users WHERE id = :id", id=admin)
@@ -362,18 +376,27 @@ class TestAppOnMigratedSchema:
         assert created.permissions == ["trem:ai", "trem:linkedin_scraper"]
         assert client.user_id == created.id
         assert authenticated.permissions == ["trem:linkedin_scraper"]
-        assert sql(
-            "SELECT p.name FROM users t JOIN permissions p ON p.id = t.profile_id WHERE t.id = :id",
-            id=uuid.UUID(existing.id),
-        )[0][0] == "file_editor"
+        assert (
+            sql(
+                "SELECT p.name FROM users t JOIN permissions p ON p.id = t.profile_id WHERE t.id = :id",
+                id=uuid.UUID(existing.id),
+            )[0][0]
+            == "file_editor"
+        )
 
     def test_hub_catalog_on_postgres(self, alembic_cfg):
         from app.domain.entities.user import User
         from app.services.hub_service import HubService
 
         command.upgrade(alembic_cfg, "head")
-        reader = User(id=str(uuid.uuid4()), username="ana", email=None, created_at=None, updated_at=None,
-                      permissions=["hub:immich", "hub:jellyfin", "hub:sonarr"])
+        reader = User(
+            id=str(uuid.uuid4()),
+            username="ana",
+            email=None,
+            created_at=None,
+            updated_at=None,
+            permissions=["hub:immich", "hub:jellyfin", "hub:sonarr"],
+        )
 
         async def scenario(session):
             hub = HubService(session)
@@ -398,7 +421,8 @@ class TestUpgrade006:
         sql(
             "INSERT INTO refresh_tokens (id, user_id, token_hash, expires_at) "
             "VALUES (:id, :u, 'h', now() + interval '1 day')",
-            id=tid, u=uid,
+            id=tid,
+            u=uid,
         )
 
         command.upgrade(alembic_cfg, "006")
@@ -413,9 +437,12 @@ class TestUpgrade006:
         command.upgrade(alembic_cfg, "006")
         command.downgrade(alembic_cfg, "005")
         command.upgrade(alembic_cfg, "006")
-        columns = {r[0] for r in sql(
-            "SELECT column_name FROM information_schema.columns WHERE table_name = 'refresh_tokens'"
-        )}
+        columns = {
+            r[0]
+            for r in sql(
+                "SELECT column_name FROM information_schema.columns WHERE table_name = 'refresh_tokens'"
+            )
+        }
         assert {"family_id", "replaced_by", "application_id"} <= columns
 
 
@@ -431,7 +458,8 @@ class TestUpgrade007:
         sql(
             "INSERT INTO email_tokens (user_id, purpose, token_hash, expires_at) "
             "VALUES (:u, 'verify_email', :h, now() + interval '1 day')",
-            u=uid, h="a" * 64,
+            u=uid,
+            h="a" * 64,
         )
         with pytest.raises(IntegrityError):
             sql("UPDATE users SET status = 'inventado' WHERE id = :id", id=uid)
@@ -442,7 +470,9 @@ class TestUpgrade007:
     def test_existing_accounts_keep_their_status(self, alembic_cfg):
         command.upgrade(alembic_cfg, "006")
         uid = uuid.uuid4()
-        sql("INSERT INTO users (id, username, password_hash, status) VALUES (:id, 'u', 'x', 'active')", id=uid)
+        sql(
+            "INSERT INTO users (id, username, password_hash, status) VALUES (:id, 'u', 'x', 'active')", id=uid
+        )
         command.upgrade(alembic_cfg, "007")
         assert sql("SELECT status, email_verified_at FROM users")[0] == ("active", None)
 
@@ -451,10 +481,16 @@ class TestUpgrade007:
         for name, status in (("a", "active"), ("p", "pending_approval"), ("r", "rejected")):
             sql(
                 "INSERT INTO users (id, username, password_hash, status) VALUES (:id, :n, 'x', :s)",
-                id=uuid.uuid4(), n=name, s=status,
+                id=uuid.uuid4(),
+                n=name,
+                s=status,
             )
         command.downgrade(alembic_cfg, "006")
-        assert dict(sql("SELECT username, status FROM users")) == {"a": "active", "p": "blocked", "r": "blocked"}
+        assert dict(sql("SELECT username, status FROM users")) == {
+            "a": "active",
+            "p": "blocked",
+            "r": "blocked",
+        }
         command.upgrade(alembic_cfg, "007")
 
 
@@ -495,7 +531,10 @@ class TestUpgrade009:
     def _key(self, name, owner=None, revoked=False):
         sql(
             "INSERT INTO api_clients (name, key_hash, user_id, revoked) VALUES (:n, :h, :u, :r)",
-            n=name, h=uuid.uuid4().hex * 2, u=owner, r=revoked,
+            n=name,
+            h=uuid.uuid4().hex * 2,
+            u=owner,
+            r=revoked,
         )
 
     def test_names_are_unique_per_owner_among_active_keys(self, alembic_cfg):
@@ -530,9 +569,12 @@ class TestUpgrade010:
         sql("""
             INSERT INTO applications (slug, name) VALUES ('hub', 'trem.FRONT') ON CONFLICT (slug) DO NOTHING
         """)
-        sql("""
+        sql(
+            """
             INSERT INTO permissions (name, application_id) SELECT :n, id FROM applications WHERE slug = 'hub'
-        """, n=name)
+        """,
+            n=name,
+        )
 
     def test_seeds_the_known_services_without_an_address(self, alembic_cfg):
         command.upgrade(alembic_cfg, "010")
@@ -549,18 +591,23 @@ class TestUpgrade010:
         self._hub_permission("jellyfin")
         uid = uuid.uuid4()
         sql("INSERT INTO users (id, username, password_hash) VALUES (:id, 'ana', 'x')", id=uid)
-        sql("""
+        sql(
+            """
             INSERT INTO user_permissions (user_id, permission_id)
             SELECT :u, p.id FROM permissions p JOIN applications a ON a.id = p.application_id
             WHERE a.slug = 'hub' AND p.name IN ('immich', 'jellyfin')
-        """, u=uid)
+        """,
+            u=uid,
+        )
 
         command.upgrade(alembic_cfg, "010")
 
         assert user_permissions(uid) == {"hub:immich", "hub:jellyfin"}
-        rows = dict(sql("""
+        rows = dict(
+            sql("""
             SELECT p.name, s.position FROM hub_services s JOIN permissions p ON p.id = s.permission_id
-        """))
+        """)
+        )
         assert set(rows) == {"immich", "radarr", "sonarr", "prowlarr", "qbittorrent", "jellyfin"}
         assert rows["jellyfin"] == 5
         assert sql("SELECT count(*) FROM applications WHERE slug = 'hub'")[0][0] == 1
@@ -576,8 +623,13 @@ class TestUpgrade010:
     def test_round_trip(self, alembic_cfg):
         command.upgrade(alembic_cfg, "010")
         command.downgrade(alembic_cfg, "009")
-        assert sql("SELECT count(*) FROM permissions p JOIN applications a ON a.id = p.application_id "
-                   "WHERE a.slug = 'hub'")[0][0] == 5
+        assert (
+            sql(
+                "SELECT count(*) FROM permissions p JOIN applications a ON a.id = p.application_id "
+                "WHERE a.slug = 'hub'"
+            )[0][0]
+            == 5
+        )
         command.upgrade(alembic_cfg, "010")
         assert sql("SELECT count(*) FROM hub_services")[0][0] == 5
 
@@ -618,7 +670,9 @@ class TestUpgrade011:
 
         tables = {r[0] for r in sql("SELECT tablename FROM pg_tables WHERE schemaname = 'public'")}
         assert not tables & {"refresh_tokens", "email_tokens", "mfa_recovery_codes"}
-        columns = {r[0] for r in sql("SELECT column_name FROM information_schema.columns WHERE table_name = 'users'")}
+        columns = {
+            r[0] for r in sql("SELECT column_name FROM information_schema.columns WHERE table_name = 'users'")
+        }
         assert not columns & {"password_hash", "status", "must_change_password", "totp_secret", "approved_by"}
         assert sql("SELECT username, email FROM users WHERE id = :id", id=uid) == [("ana", "ana@example.com")]
         assert user_permissions(uid) == {"trem:ai"}

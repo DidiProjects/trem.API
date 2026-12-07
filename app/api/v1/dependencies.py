@@ -1,15 +1,14 @@
-from typing import Callable, Optional
+from collections.abc import Callable
 
 from fastapi import Depends, HTTPException, Security, status
 from fastapi.security import APIKeyHeader, HTTPAuthorizationCredentials, HTTPBearer
-
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.authentik import AuthentikUnavailableError, decode_authentik_token
 from app.core.exceptions import (
     TokenExpiredError,
     TokenInvalidError,
 )
-from app.core.authentik import AuthentikUnavailableError, decode_authentik_token
 from app.domain.entities.api_client import Principal
 from app.domain.entities.permission import split_permission_key
 from app.domain.entities.user import User
@@ -45,10 +44,10 @@ async def get_current_user(
 
 
 async def authenticated_user_or_none(
-    api_key: Optional[str] = Security(_api_key_header),
-    credentials: Optional[HTTPAuthorizationCredentials] = Security(_bearer),
+    api_key: str | None = Security(_api_key_header),
+    credentials: HTTPAuthorizationCredentials | None = Security(_bearer),
     db: AsyncSession = Depends(get_db, scope="function"),
-) -> Optional[User]:
+) -> User | None:
     """
     Resolve o usuário do Bearer, ou None quando não há Bearer utilizável.
 
@@ -69,8 +68,8 @@ async def authenticated_user_or_none(
 
 
 async def get_current_principal(
-    api_key: Optional[str] = Security(_api_key_header),
-    user: Optional[User] = Depends(authenticated_user_or_none),
+    api_key: str | None = Security(_api_key_header),
+    user: User | None = Depends(authenticated_user_or_none),
     db: AsyncSession = Depends(get_db, scope="function"),
 ) -> Principal:
     """
@@ -108,7 +107,9 @@ async def require_admin(user: User = Depends(get_current_user)) -> User:
     with the second factor. A leaked password or API key alone cannot reach it.
     """
     if not user.is_admin:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Permissão insuficiente para este recurso")
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="Permissão insuficiente para este recurso"
+        )
     if "otp" not in user.amr:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -134,4 +135,5 @@ def require_permission(key: str) -> Callable:
                 detail="Permissão insuficiente para este recurso",
             )
         return principal
+
     return _check
