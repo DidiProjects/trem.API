@@ -185,6 +185,7 @@ jobs:
             -e SCRIPTS_TOKEN_URL="${{ vars.SCRIPTS_TOKEN_URL }}" \
             -e SCRIPTS_CLIENT_ID="${{ vars.SCRIPTS_CLIENT_ID }}" \
             -e SCRIPTS_CLIENT_SECRET="${{ secrets.SCRIPTS_CLIENT_SECRET }}" \
+            -e SCRIPTS_CALLBACK_SECRET="${{ secrets.SCRIPTS_CALLBACK_SECRET }}" \
             -e SCRAPER_API_URL="http://linkedinho:8080" \
             -e SCRAPER_API_KEY="${{ secrets.SCRAPER_API_KEY }}" \
             ghcr.io/${REPO_LOWER}:latest
