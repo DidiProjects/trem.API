@@ -74,6 +74,9 @@ class ServiceSession:
         self.lock = asyncio.Lock()
         # While queued: when the platform expects the session to start.
         self.expected_start: datetime | None = None
+        # Set by the platform's service.state_changed webhook: the wake checks at once instead of
+        # at its next poll, which stays as the fallback for a webhook that never arrives.
+        self.changed = asyncio.Event()
 
 
 _tokens = ServiceTokens()
@@ -164,7 +167,11 @@ class ServiceLlmClient:
                     left_queue = left_queue or time.monotonic()
                     if time.monotonic() - left_queue > settings.LLM_SERVICE_START_TIMEOUT:
                         raise LlmApiError("LLM did not start in time", status_code=504)
-                await asyncio.sleep(settings.LLM_SERVICE_POLL_SECONDS)
+                try:
+                    await asyncio.wait_for(_session.changed.wait(), settings.LLM_SERVICE_POLL_SECONDS)
+                except TimeoutError:
+                    pass
+                _session.changed.clear()
 
     async def chat(self, body: dict) -> Any:
         session_id = _session.id
@@ -191,6 +198,18 @@ def _when(value: Any) -> datetime | None:
         return datetime.fromisoformat(value) if isinstance(value, str) else None
     except ValueError:
         return None
+
+
+def state_changed(service_id: str, state: str) -> bool:
+    """The platform says this process's session changed state; False for any other session.
+    An ended session is forgotten at once, so the next request opens a new one."""
+    if service_id != _session.id:
+        return False
+    if state not in OPEN_STATES:
+        _session.id = None
+        _session.expected_start = None
+    _session.changed.set()
+    return True
 
 
 def expected_start() -> datetime | None:

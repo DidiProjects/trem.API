@@ -176,6 +176,24 @@ class TestSession:
         assert await client.is_sleeping() is False
         assert module.expected_start() is None
 
+    async def test_the_platform_event_wakes_the_wait_before_its_poll(self, configured):
+        import asyncio
+
+        configured.LLM_SERVICE_POLL_SECONDS = 3600
+        platform = Platform(states=("queued", "running"))
+        waking = asyncio.create_task(_with(platform).wake())
+        await asyncio.sleep(0.05)
+        assert not waking.done()
+        assert module.state_changed(SESSION, "running") is True
+        await asyncio.wait_for(waking, 2)
+
+    async def test_an_ended_event_forgets_the_session(self, configured):
+        module._session.id = SESSION
+        assert module.state_changed("outra-sessao", "ended") is False
+        assert module._session.id == SESSION
+        assert module.state_changed(SESSION, "ended") is True
+        assert module._session.id is None
+
     async def test_a_session_gone_between_check_and_chat_is_503_and_forgotten(self, configured):
         platform = Platform(states=("running",))
         client = _with(platform)

@@ -367,6 +367,13 @@ fala com `http://trem-llm:8080` usando `LLM_API_KEY`; nada do chamador é repass
   (`ServiceLlmClient`, `app/infrastructure/http/llm_service_client.py`). A entrada é a local da
   VM (`https://<LOCAL_HOST>:8444`), com o nome por `--add-host` no deploy
   (`SCRIPTS_LOCAL_HOST`, `SCRIPTS_LOCAL_ADDR`).
+  A plataforma avisa cada mudança de estado da sessão pelo webhook `service.state_changed` em
+  `POST /internal/serverscripts/events` (corpo assinado: `X-Signature: sha256=<HMAC-SHA256>` com
+  `SCRIPTS_CALLBACK_SECRET`, o segredo mostrado uma vez no cadastro do cliente; corpo com mais de
+  5 min ou entrega repetida é recusado ou ignorado). `running` acorda a espera na hora;
+  `ended`/`failed` esquece a sessão, e a próxima chamada abre outra. O polling
+  (`LLM_SERVICE_POLL_SECONDS`) continua como reserva, porque a plataforma desiste de uma entrega
+  depois de algumas horas. Sem o segredo, a rota responde 404.
 - A aba **AI** da página `/` é um chat sobre os jobs: mostra o estado do modelo e o
   aquecimento (barra estimada por `LLM_WARMUP_SECONDS`), começa a acordá-lo quando o
   usuário digita, e retoma o polling de respostas pendentes após recarregar a página.
