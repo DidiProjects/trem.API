@@ -2,7 +2,6 @@ import hashlib
 import secrets
 import time
 from dataclasses import dataclass
-from typing import Optional
 
 TOKEN_TTL_SECONDS = 120  # from "Connect LinkedIn" to the viewer opening
 VIEWER_TTL_SECONDS = 660  # the orchestrator gives up on a login after 10 min
@@ -45,17 +44,19 @@ class LoginGrants:
         self._tokens[_digest(token)] = _Grant(login_id, owner_id, time.monotonic() + TOKEN_TTL_SECONDS)
         return token
 
-    def redeem(self, token: str, login_id: str) -> Optional[str]:
+    def redeem(self, token: str, login_id: str) -> str | None:
         """Trades a token for a viewer cookie, once, and only for the login it was issued for."""
         self._sweep()
         grant = self._tokens.pop(_digest(token or ""), None)
         if grant is None or grant.login_id != login_id:
             return None
         cookie = secrets.token_urlsafe(32)
-        self._cookies[_digest(cookie)] = _Grant(login_id, grant.owner_id, time.monotonic() + VIEWER_TTL_SECONDS)
+        self._cookies[_digest(cookie)] = _Grant(
+            login_id, grant.owner_id, time.monotonic() + VIEWER_TTL_SECONDS
+        )
         return cookie
 
-    def owner_for(self, cookie: str, login_id: str) -> Optional[str]:
+    def owner_for(self, cookie: str, login_id: str) -> str | None:
         self._sweep()
         grant = self._cookies.get(_digest(cookie or ""))
         if grant is None or grant.login_id != login_id:

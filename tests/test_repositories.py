@@ -4,6 +4,7 @@ Testes de UserRepository contra um banco real (SQLite in-memory).
 Diferente do resto da suíte, aqui nada é mockado: exercita o SQL de verdade,
 os defaults dos modelos e o mapeamento ORM -> entidade de domínio.
 """
+
 import uuid
 
 import pytest
@@ -91,7 +92,10 @@ class TestGetByEmail:
 
 class TestReplacePermissions:
     async def test_replaces_the_set_and_the_lookups_see_it(self, repo, persisted_user, seeded_permissions):
-        wanted = [seeded_permissions[TremPermission.AI.value], seeded_permissions[TremPermission.LINKEDIN_SCRAPER.value]]
+        wanted = [
+            seeded_permissions[TremPermission.AI.value],
+            seeded_permissions[TremPermission.LINKEDIN_SCRAPER.value],
+        ]
         await repo.replace_permissions(str(persisted_user.id), wanted, granted_by=None)
 
         found = await repo.get_by_id(str(persisted_user.id))

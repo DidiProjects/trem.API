@@ -1,4 +1,5 @@
 """Access tokens as authentik (trem.AUTH) signs them, for tests that go through the real login."""
+
 import time
 from types import SimpleNamespace
 
@@ -14,9 +15,15 @@ OTHER_KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
 def authentik_token(username: str = "ana", groups=(), amr=("pwd",), key=KEY, **overrides) -> str:
     now = int(time.time())
     claims = {
-        "iss": ISSUER, "aud": "trem", "sub": f"hashed-{username}", "iat": now, "exp": now + 600,
-        "preferred_username": username, "email": f"{username}@example.com",
-        "amr": list(amr), "groups": list(groups),
+        "iss": ISSUER,
+        "aud": "trem",
+        "sub": f"hashed-{username}",
+        "iat": now,
+        "exp": now + 600,
+        "preferred_username": username,
+        "email": f"{username}@example.com",
+        "amr": list(amr),
+        "groups": list(groups),
     }
     claims.update(overrides)
     claims = {k: v for k, v in claims.items() if v is not None}

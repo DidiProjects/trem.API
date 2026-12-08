@@ -1,4 +1,5 @@
 """POST /internal/authentik/accounts: authentik tells trem.API an account changed."""
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -23,7 +24,9 @@ async def ctx(db_session, seeded_permissions, authentik_login, monkeypatch):
     app.dependency_overrides[get_db] = _db
     http = TestClient(app, base_url="https://testserver")
     ana = {"Authorization": f"Bearer {authentik_token('ana', groups=['trem:ai', 'trem:file_editor'])}"}
-    key = http.post("/me/api-keys", json={"name": "script", "permissions": ["trem:ai"]}, headers=ana).json()["api_key"]
+    key = http.post("/me/api-keys", json={"name": "script", "permissions": ["trem:ai"]}, headers=ana).json()[
+        "api_key"
+    ]
     yield http, db_session, key
     app.dependency_overrides.clear()
 
@@ -57,7 +60,10 @@ class TestAccountEvents:
 
     def test_an_account_trem_never_saw_is_left_alone(self, ctx):
         http, _, _ = ctx
-        assert _hook(http, {"username": "ninguem", "active": False}).json() == {"known": False, "permissions": []}
+        assert _hook(http, {"username": "ninguem", "active": False}).json() == {
+            "known": False,
+            "permissions": [],
+        }
 
     def test_a_wrong_secret_is_refused(self, ctx):
         http, _, _ = ctx

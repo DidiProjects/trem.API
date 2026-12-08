@@ -1,11 +1,9 @@
-from typing import Optional
-
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Response, UploadFile
 from pydantic import BaseModel
 
 from app.api.v1.dependencies import require_permission
-from app.domain.entities.permission import TremPermission
 from app.domain.entities.api_client import Principal
+from app.domain.entities.permission import TremPermission
 from app.services.transcriptionService import (
     Job,
     TranscriptionJobError,
@@ -24,7 +22,7 @@ file_editor = require_permission(TremPermission.FILE_EDITOR)
 class UploadRequest(BaseModel):
     filename: str
     size: int
-    language: Optional[str] = None
+    language: str | None = None
 
 
 def _job_body(job: Job) -> dict:

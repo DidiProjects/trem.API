@@ -9,9 +9,9 @@ from fastapi import APIRouter, Body, Depends, File, HTTPException, Path, Query, 
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 
 from app.api.v1.dependencies import require_permission
-from app.domain.entities.permission import TremPermission
 from app.core.config import get_settings
 from app.domain.entities.api_client import Principal
+from app.domain.entities.permission import TremPermission
 from app.infrastructure.http.scraper_client import ScraperApiError, ScraperClient, relay
 from app.services.scraperLoginService import VIEWER_TTL_SECONDS, LoginGrants, get_login_grants
 
@@ -194,7 +194,9 @@ async def open_viewer(
 ):
     cookie = grants.redeem(token, login_id)
     if cookie is None:
-        return _denied("This link was already used or has expired. Start the login again from the Scrapers tab.")
+        return _denied(
+            "This link was already used or has expired. Start the login again from the Scrapers tab."
+        )
     ws_path = f"{_viewer_path(login_id)}websockify".lstrip("/")
     viewer = html.escape(
         f"{_viewer_path(login_id)}files/vnc.html?path={ws_path}&autoconnect=true&resize=remote&reconnect=true"
@@ -210,8 +212,13 @@ async def open_viewer(
     )
     response = HTMLResponse(body, headers=_VIEWER_HEADERS)
     response.set_cookie(
-        VIEWER_COOKIE, cookie, max_age=VIEWER_TTL_SECONDS, path=_viewer_path(login_id),
-        httponly=True, samesite="strict", secure=get_settings().API_URL.startswith("https://"),
+        VIEWER_COOKIE,
+        cookie,
+        max_age=VIEWER_TTL_SECONDS,
+        path=_viewer_path(login_id),
+        httponly=True,
+        samesite="strict",
+        secure=get_settings().API_URL.startswith("https://"),
     )
     return response
 

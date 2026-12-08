@@ -1,0 +1,18 @@
+line-length = 110
+target-version = "py314"
+
+[lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "SIM", "RUF"]
+
+# FastAPI declares dependencies as call defaults by design.
+[lint.flake8-bugbear]
+extend-immutable-calls = [
+    "fastapi.Depends", "fastapi.Security", "fastapi.Query", "fastapi.Path",
+    "fastapi.Body", "fastapi.Form", "fastapi.File", "fastapi.Header",
+]
+
+[lint.isort]
+known-third-party = ["alembic"]
+
+[lint.per-file-ignores]
+"tests/**" = ["S101"]

@@ -2,16 +2,13 @@ import re
 from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
-from typing import Optional
 
 # The key "<application>:<permission>" is what tokens, principals and the admin API carry:
 # a permission only means something inside its application, and "ai" in one app must never
 # grant "ai" in another.
 APPLICATION_SLUG_PATTERN = r"^[a-z0-9][a-z0-9-]{1,49}$"
 PERMISSION_NAME_PATTERN = r"^[a-z0-9][a-z0-9_.-]{0,49}$"
-PERMISSION_KEY_PATTERN = (
-    APPLICATION_SLUG_PATTERN[:-1] + ":" + PERMISSION_NAME_PATTERN[1:]
-)
+PERMISSION_KEY_PATTERN = APPLICATION_SLUG_PATTERN[:-1] + ":" + PERMISSION_NAME_PATTERN[1:]
 _KEY = re.compile(PERMISSION_KEY_PATTERN)
 
 TREM_APP = "trem"
@@ -39,7 +36,7 @@ class Application:
     id: str
     slug: str
     name: str
-    description: Optional[str]
+    description: str | None
     created_at: datetime
 
 
@@ -48,7 +45,7 @@ class Permission:
     id: str
     application: str
     name: str
-    description: Optional[str]
+    description: str | None
     created_at: datetime
 
     @property

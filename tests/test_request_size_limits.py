@@ -1,7 +1,6 @@
 import asyncio
 import io
 import json
-import typing
 
 import pytest
 from fastapi import FastAPI, File, UploadFile
@@ -107,14 +106,16 @@ async def _call_asgi(path: str, headers: list[tuple[bytes, bytes]], chunks: list
 @pytest.mark.parametrize("path", UPLOAD_PATHS)
 def test_declared_oversized_body_is_rejected_before_reading(path):
     limit = _limit_for(path)
-    status, headers, body = asyncio.run(_call_asgi(
-        path,
-        [
-            (b"content-type", b"multipart/form-data; boundary=x"),
-            (b"content-length", str(limit + 1).encode()),
-        ],
-        [b""],
-    ))
+    status, headers, body = asyncio.run(
+        _call_asgi(
+            path,
+            [
+                (b"content-type", b"multipart/form-data; boundary=x"),
+                (b"content-length", str(limit + 1).encode()),
+            ],
+            [b""],
+        )
+    )
     assert status == 413
     assert headers[b"content-type"] == b"application/json"
     assert "MB limit" in json.loads(body)["detail"]
@@ -129,11 +130,13 @@ def test_chunked_oversized_body_is_rejected_while_streaming(path):
         + b"Content-Type: application/octet-stream\r\n\r\n"
     )
     chunks = [head] + [b"\0" * MB] * (limit // MB + 2)
-    status, headers, body = asyncio.run(_call_asgi(
-        path,
-        [(b"content-type", b"multipart/form-data; boundary=x"), (b"transfer-encoding", b"chunked")],
-        chunks,
-    ))
+    status, headers, body = asyncio.run(
+        _call_asgi(
+            path,
+            [(b"content-type", b"multipart/form-data; boundary=x"), (b"transfer-encoding", b"chunked")],
+            chunks,
+        )
+    )
     assert status == 413
     assert headers[b"content-type"] == b"application/json"
     assert "MB limit" in json.loads(body)["detail"]
@@ -150,7 +153,7 @@ class TestBodySizeLimitMiddleware:
         )
 
         @mini.post("/doc")
-        async def doc(files: typing.List[UploadFile] = File(...)):
+        async def doc(files: list[UploadFile] = File(...)):
             return {"count": len(files)}
 
         @mini.post("/media/cut")

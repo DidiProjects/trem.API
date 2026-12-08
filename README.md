@@ -492,8 +492,7 @@ has `expected_start` (ISO 8601), and `eta_seconds` counts from then.
 With the OpenAI SDK, send the trem-api key as `X-API-Key` (the SDK's own Bearer is not used):
 
 ```python
-OpenAI(base_url="http://localhost:13002/llm/v1", api_key="unused",
-       default_headers={"X-API-Key": "trem_..."})
+OpenAI(base_url="http://localhost:13002/llm/v1", api_key="unused", default_headers={"X-API-Key": "trem_..."})
 ```
 
 #### Chat Job

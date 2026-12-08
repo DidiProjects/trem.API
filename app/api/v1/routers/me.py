@@ -34,7 +34,9 @@ async def me(user: User = Depends(get_current_user), db: AsyncSession = Depends(
 
 
 @router.get("/api-keys", response_model=list[OwnApiKeyResponse])
-async def list_keys(user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db, scope="function")):
+async def list_keys(
+    user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db, scope="function")
+):
     return [OwnApiKeyResponse.model_validate(k) for k in await ApiClientService(db).list_own_keys(user.id)]
 
 
@@ -55,7 +57,9 @@ async def create_key(
 
 
 @router.delete("/api-keys/{key_id}", response_model=MessageResponse)
-async def revoke_key(key_id: str, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db, scope="function")):
+async def revoke_key(
+    key_id: str, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db, scope="function")
+):
     try:
         await ApiClientService(db).revoke_own_key(user.id, key_id)
     except AppException as e:

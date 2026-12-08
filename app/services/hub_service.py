@@ -1,5 +1,4 @@
 import hashlib
-from typing import Optional
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -16,7 +15,7 @@ def permission_key(slug: str) -> str:
     return f"{HUB_APP}:{slug}"
 
 
-def logo_path(service: HubServiceModel) -> Optional[str]:
+def logo_path(service: HubServiceModel) -> str | None:
     if not service.logo_version:
         return None
     return f"/hub/services/{service.slug}/logo?v={service.logo_version}"
@@ -50,7 +49,8 @@ class HubService:
     async def catalog(self, user: User) -> list[HubServiceModel]:
         granted = set(user.permissions)
         return [
-            s for s in await self._services.list()
+            s
+            for s in await self._services.list()
             if s.enabled and s.url and permission_key(s.slug) in granted
         ]
 
@@ -63,7 +63,9 @@ class HubService:
             raise NotFoundError("Serviço não encontrado")
         return service
 
-    async def create(self, slug: str, name: str, description: Optional[str], url: Optional[str], enabled: bool) -> HubServiceModel:
+    async def create(
+        self, slug: str, name: str, description: str | None, url: str | None, enabled: bool
+    ) -> HubServiceModel:
         application = await self._permissions.get_application(HUB_APP)
         if application is None:
             application = await self._permissions.create_application(
@@ -72,10 +74,16 @@ class HubService:
         if await self._permissions.get_by_keys([permission_key(slug)]):
             raise ConflictError(f"Serviço '{slug}' já existe")
         permission = await self._permissions.create_permission(application, slug, name)
-        return await self._services.add(HubServiceModel(
-            permission=permission, name=name, description=description, url=url, enabled=enabled,
-            position=await self._services.next_position(),
-        ))
+        return await self._services.add(
+            HubServiceModel(
+                permission=permission,
+                name=name,
+                description=description,
+                url=url,
+                enabled=enabled,
+                position=await self._services.next_position(),
+            )
+        )
 
     async def update(self, slug: str, changes: dict) -> HubServiceModel:
         service = await self.get(slug)
@@ -84,7 +92,7 @@ class HubService:
                 if field in ("name", "enabled") and changes[field] is None:
                     continue
                 setattr(service, field, changes[field])
-        if "name" in changes and changes["name"]:
+        if changes.get("name"):
             service.permission.description = changes["name"]
         await self._services.save()
         return service

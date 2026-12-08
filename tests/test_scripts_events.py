@@ -1,5 +1,6 @@
 """POST /internal/serverscripts/events: the serverScripts API tells trem.API its LLM service
 session changed state (webhook service.state_changed, signed with the client's callback secret)."""
+
 import hashlib
 import hmac
 import json
@@ -30,12 +31,16 @@ def http(monkeypatch):
 def _event(delivery=1, state="ended", service=SESSION, at=None, event="service.state_changed"):
     at = at or datetime.now(UTC)
     data = {"service_id": service, "state": state, "reason": "idle", "at": at.isoformat()}
-    return json.dumps({"id": delivery, "event": event, "at": at.isoformat(), "data": data}, separators=(",", ":")).encode()
+    return json.dumps(
+        {"id": delivery, "event": event, "at": at.isoformat(), "data": data}, separators=(",", ":")
+    ).encode()
 
 
 def _post(http, body, secret=SECRET, signature=None):
     signature = signature or "sha256=" + hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
-    return http.post(HOOK, content=body, headers={"X-Signature": signature, "Content-Type": "application/json"})
+    return http.post(
+        HOOK, content=body, headers={"X-Signature": signature, "Content-Type": "application/json"}
+    )
 
 
 class TestServiceEvents:

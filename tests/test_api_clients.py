@@ -4,8 +4,9 @@ chave e a resolução de Principal usada por require_permission.
 
 O repositório roda contra SQLite real; a autorização roda via HTTP.
 """
+
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -47,6 +48,7 @@ def service(db_session):
 # ---------------------------------------------------------------------------
 # Geração e hashing da chave
 # ---------------------------------------------------------------------------
+
 
 class TestKeyGeneration:
     def test_has_identifiable_prefix(self):
@@ -93,6 +95,7 @@ class TestKeyHashing:
 # ---------------------------------------------------------------------------
 # Repositório
 # ---------------------------------------------------------------------------
+
 
 class TestApiClientRepository:
     async def _create(self, repo, seeded_permissions, name="cliente", **kwargs):
@@ -156,7 +159,7 @@ class TestApiClientRepository:
 
     async def test_touch_last_used(self, repo, seeded_permissions):
         client = await self._create(repo, seeded_permissions)
-        await repo.touch_last_used(client.id, datetime.now(timezone.utc))
+        await repo.touch_last_used(client.id, datetime.now(UTC))
         assert (await repo.get_by_id(client.id)).last_used_at is not None
 
     async def test_name_is_unique(self, db_session, repo, seeded_permissions):
@@ -197,6 +200,7 @@ class TestApiClientRepository:
 # Serviço
 # ---------------------------------------------------------------------------
 
+
 class TestApiClientService:
     async def test_create_returns_client_and_raw_key(self, service, seeded_permissions):
         client, raw_key = await service.create_client(
@@ -223,9 +227,7 @@ class TestApiClientService:
             await service.create_client(name="x", permissions=["trem:inexistente"])
 
     async def test_authenticate_accepts_issued_key(self, service, seeded_permissions):
-        _, raw_key = await service.create_client(
-            name="playground", permissions=["trem:file_editor"]
-        )
+        _, raw_key = await service.create_client(name="playground", permissions=["trem:file_editor"])
         client = await service.authenticate(raw_key)
         assert client is not None
         assert client.name == "playground"
@@ -237,16 +239,12 @@ class TestApiClientService:
         assert await service.authenticate("") is None
 
     async def test_authenticate_rejects_revoked_key(self, service, seeded_permissions):
-        client, raw_key = await service.create_client(
-            name="antigo", permissions=["trem:file_editor"]
-        )
+        client, raw_key = await service.create_client(name="antigo", permissions=["trem:file_editor"])
         await service.revoke_client(client.id)
         assert await service.authenticate(raw_key) is None
 
     async def test_authenticate_records_last_used(self, service, seeded_permissions):
-        client, raw_key = await service.create_client(
-            name="usado", permissions=["trem:file_editor"]
-        )
+        client, raw_key = await service.create_client(name="usado", permissions=["trem:file_editor"])
         assert client.last_used_at is None
 
         await service.authenticate(raw_key)
@@ -254,9 +252,7 @@ class TestApiClientService:
 
     async def test_raw_key_is_not_recoverable(self, service, seeded_permissions):
         """A chave em claro só existe no retorno da criação."""
-        client, raw_key = await service.create_client(
-            name="efemera", permissions=["trem:file_editor"]
-        )
+        client, raw_key = await service.create_client(name="efemera", permissions=["trem:file_editor"])
         stored = await service.get_client(client.id)
         assert raw_key not in str(stored.__dict__)
 
@@ -294,9 +290,7 @@ class TestApiClientProfileSets:
         return orm
 
     async def test_key_with_several_profiles(self, service, seeded_permissions):
-        client, _ = await service.create_client(
-            name="multi", permissions=["trem:file_editor", "trem:ai"]
-        )
+        client, _ = await service.create_client(name="multi", permissions=["trem:file_editor", "trem:ai"])
         assert client.permissions == ["trem:ai", "trem:file_editor"]
 
     async def test_service_key_has_no_owner(self, service, seeded_permissions):
@@ -324,9 +318,7 @@ class TestApiClientProfileSets:
 
     async def test_unknown_owner_is_rejected(self, service, seeded_permissions):
         with pytest.raises(Exception) as exc:
-            await service.create_client(
-                name="orphan", permissions=["trem:ai"], user_id=str(uuid.uuid4())
-            )
+            await service.create_client(name="orphan", permissions=["trem:ai"], user_id=str(uuid.uuid4()))
         assert exc.value.status_code == 400
 
     async def test_some_unknown_permissions_are_named(self, service, seeded_permissions):
@@ -366,6 +358,7 @@ class TestApiClientProfileSets:
 # Principal
 # ---------------------------------------------------------------------------
 
+
 class TestPrincipal:
     def _client(self, profile=TremPermission.FILE_EDITOR.value):
         return ApiClient(
@@ -375,7 +368,7 @@ class TestPrincipal:
             permissions=[profile],
             revoked=False,
             last_used_at=None,
-            created_at=datetime.now(timezone.utc),
+            created_at=datetime.now(UTC),
         )
 
     def test_from_client(self):
@@ -416,6 +409,7 @@ class TestPrincipal:
 # Autorização por API key, via HTTP
 # ---------------------------------------------------------------------------
 
+
 @pytest.fixture
 def probe_app():
     api = FastAPI()
@@ -448,42 +442,32 @@ def _api_client(profile=TremPermission.FILE_EDITOR.value, name="flight-api"):
         permissions=[profile],
         revoked=False,
         last_used_at=None,
-        created_at=datetime.now(timezone.utc),
+        created_at=datetime.now(UTC),
     )
 
 
 class TestApiKeyAuthorization:
     def test_valid_key_is_accepted(self, probe_app, client_service):
         client_service.authenticate.return_value = _api_client()
-        response = TestClient(probe_app).get(
-            "/editor", headers={"X-API-Key": "trem_chave-valida"}
-        )
+        response = TestClient(probe_app).get("/editor", headers={"X-API-Key": "trem_chave-valida"})
         assert response.status_code == 200
         assert response.json() == {"name": "flight-api", "kind": "client"}
 
     def test_invalid_key_returns_401(self, probe_app, client_service):
         client_service.authenticate.return_value = None
-        response = TestClient(probe_app).get(
-            "/editor", headers={"X-API-Key": "trem_chave-invalida"}
-        )
+        response = TestClient(probe_app).get("/editor", headers={"X-API-Key": "trem_chave-invalida"})
         assert response.status_code == 401
 
     def test_revoked_key_returns_401(self, probe_app, client_service):
         """Serviço devolve None para chave revogada — vira 401 na borda."""
         client_service.authenticate.return_value = None
-        response = TestClient(probe_app).get(
-            "/editor", headers={"X-API-Key": "trem_revogada"}
-        )
+        response = TestClient(probe_app).get("/editor", headers={"X-API-Key": "trem_revogada"})
         assert response.status_code == 401
         assert "revogada" in response.json()["detail"].lower()
 
     def test_wrong_profile_returns_403(self, probe_app, client_service):
-        client_service.authenticate.return_value = _api_client(
-            profile=TremPermission.AIRLINE_COMPANY.value
-        )
-        response = TestClient(probe_app).get(
-            "/editor", headers={"X-API-Key": "trem_chave-valida"}
-        )
+        client_service.authenticate.return_value = _api_client(profile=TremPermission.AIRLINE_COMPANY.value)
+        response = TestClient(probe_app).get("/editor", headers={"X-API-Key": "trem_chave-valida"})
         assert response.status_code == 403
 
     def test_profile_among_several_is_accepted(self, probe_app, client_service):
@@ -516,9 +500,7 @@ class TestApiKeyAuthorization:
 
     def test_profile_comes_from_record_not_from_header(self, probe_app, client_service):
         """O chamador não consegue forjar o perfil — ele vem do banco."""
-        client_service.authenticate.return_value = _api_client(
-            profile=TremPermission.AIRLINE_COMPANY.value
-        )
+        client_service.authenticate.return_value = _api_client(profile=TremPermission.AIRLINE_COMPANY.value)
         response = TestClient(probe_app).get(
             "/editor",
             headers={"X-API-Key": "trem_x", "X-Profile": "trem:file_editor"},

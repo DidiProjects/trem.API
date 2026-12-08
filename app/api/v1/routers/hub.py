@@ -1,5 +1,3 @@
-from typing import Optional
-
 from fastapi import APIRouter, Depends, File, Query, Response, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -54,16 +52,20 @@ def _admin_view(service: HubServiceModel) -> HubServiceAdminResponse:
 
 
 @router.get("/services", response_model=list[HubServiceResponse])
-async def catalog(user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db, scope="function")):
+async def catalog(
+    user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db, scope="function")
+):
     """The services this account may open: enabled, with an address, and granted hub:<slug>."""
     return [
-        HubServiceResponse(slug=s.slug, name=s.name, description=s.description, url=s.url, logo_url=logo_path(s))
+        HubServiceResponse(
+            slug=s.slug, name=s.name, description=s.description, url=s.url, logo_url=logo_path(s)
+        )
         for s in await HubService(db).catalog(user)
     ]
 
 
 @router.get("/services/{slug}/logo", response_class=Response)
-async def logo(slug: str, v: Optional[str] = Query(None), db: AsyncSession = Depends(get_db, scope="function")):
+async def logo(slug: str, v: str | None = Query(None), db: AsyncSession = Depends(get_db, scope="function")):
     """Public, for <img>: a logo reveals nothing the catalog's front page would not."""
     service = await _run(HubService(db).get(slug))
     if not service.logo:
@@ -78,32 +80,49 @@ async def logo(slug: str, v: Optional[str] = Query(None), db: AsyncSession = Dep
 
 
 @admin_router.get("/services", response_model=list[HubServiceAdminResponse])
-async def list_services(_: User = Depends(require_admin), db: AsyncSession = Depends(get_db, scope="function")):
+async def list_services(
+    _: User = Depends(require_admin), db: AsyncSession = Depends(get_db, scope="function")
+):
     return [_admin_view(s) for s in await HubService(db).list_all()]
 
 
 @admin_router.post("/services", response_model=HubServiceAdminResponse, status_code=status.HTTP_201_CREATED)
-async def create_service(body: HubServiceCreate, _: User = Depends(require_admin), db: AsyncSession = Depends(get_db, scope="function")):
+async def create_service(
+    body: HubServiceCreate,
+    _: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db, scope="function"),
+):
     """Creates the service and its permission hub:<slug>."""
-    service = await _run(HubService(db).create(body.slug, body.name, body.description, body.url, body.enabled))
+    service = await _run(
+        HubService(db).create(body.slug, body.name, body.description, body.url, body.enabled)
+    )
     return _admin_view(service)
 
 
 @admin_router.put("/services/order", response_model=list[HubServiceAdminResponse])
-async def reorder_services(body: HubServiceOrder, _: User = Depends(require_admin), db: AsyncSession = Depends(get_db, scope="function")):
+async def reorder_services(
+    body: HubServiceOrder,
+    _: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db, scope="function"),
+):
     return [_admin_view(s) for s in await _run(HubService(db).reorder(body.slugs))]
 
 
 @admin_router.patch("/services/{slug}", response_model=HubServiceAdminResponse)
 async def update_service(
-    slug: str, body: HubServiceUpdate, _: User = Depends(require_admin), db: AsyncSession = Depends(get_db, scope="function")
+    slug: str,
+    body: HubServiceUpdate,
+    _: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     changes = body.model_dump(include=body.model_fields_set)
     return _admin_view(await _run(HubService(db).update(slug, changes)))
 
 
 @admin_router.delete("/services/{slug}", response_model=MessageResponse)
-async def delete_service(slug: str, _: User = Depends(require_admin), db: AsyncSession = Depends(get_db, scope="function")):
+async def delete_service(
+    slug: str, _: User = Depends(require_admin), db: AsyncSession = Depends(get_db, scope="function")
+):
     """Removes the service, its permission and every grant of it."""
     await _run(HubService(db).delete(slug))
     return MessageResponse(message="Serviço removido")
@@ -123,5 +142,7 @@ async def upload_logo(
 
 
 @admin_router.delete("/services/{slug}/logo", response_model=HubServiceAdminResponse)
-async def delete_logo(slug: str, _: User = Depends(require_admin), db: AsyncSession = Depends(get_db, scope="function")):
+async def delete_logo(
+    slug: str, _: User = Depends(require_admin), db: AsyncSession = Depends(get_db, scope="function")
+):
     return _admin_view(await _run(HubService(db).clear_logo(slug)))

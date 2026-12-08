@@ -2,6 +2,7 @@
 service session. Signed with the client's callback secret: X-Signature: sha256=<HMAC-SHA256 of the
 raw body>. The polling in llm_service_client stays as the fallback: the platform retries a
 delivery for hours but then gives up."""
+
 import hashlib
 import hmac
 import json
@@ -48,7 +49,7 @@ async def platform_event(request: Request, x_signature: str | None = Header(None
     try:
         event = json.loads(body)
         delivery, kind, data = event["id"], event["event"], event["data"]
-    except (ValueError, KeyError, TypeError):
+    except ValueError, KeyError, TypeError:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Evento inválido")
     if not _fresh(event.get("at")):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Evento expirado")

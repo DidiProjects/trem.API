@@ -1,12 +1,11 @@
 from collections.abc import AsyncGenerator
-from typing import Optional
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.core.config import get_settings
 
 _engine = None
-_session_factory: Optional[async_sessionmaker] = None
+_session_factory: async_sessionmaker | None = None
 
 
 def _get_session_factory() -> async_sessionmaker:
@@ -28,7 +27,7 @@ def _get_session_factory() -> async_sessionmaker:
     return _session_factory
 
 
-async def get_db() -> AsyncGenerator[AsyncSession, None]:
+async def get_db() -> AsyncGenerator[AsyncSession]:
     factory = _get_session_factory()
     async with factory() as session:
         try:

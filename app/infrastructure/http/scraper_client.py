@@ -1,5 +1,5 @@
 import asyncio
-from typing import Any, Optional
+from typing import Any
 
 import httpx
 import websockets
@@ -40,8 +40,8 @@ class ScraperClient:
         owner_id: str,
         *,
         json: Any = None,
-        content: Optional[bytes] = None,
-        params: Optional[dict] = None,
+        content: bytes | None = None,
+        params: dict | None = None,
     ) -> httpx.Response:
         headers = {"X-Internal-Key": self._key, "X-Owner-Id": owner_id}
         if content is not None:
@@ -78,7 +78,7 @@ async def relay(websocket, upstream_url: str, headers: dict) -> None:
             max_size=None,
             open_timeout=10,
         )
-    except (OSError, asyncio.TimeoutError, websockets.exceptions.WebSocketException):
+    except TimeoutError, OSError, websockets.exceptions.WebSocketException:
         await websocket.close(code=1011)
         return
     await websocket.accept(subprotocol=subprotocol)

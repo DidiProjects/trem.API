@@ -1,6 +1,7 @@
 """
 Testes das rotas /llm, com o llama-server substituído por httpx.MockTransport.
 """
+
 import asyncio
 import json
 import logging
@@ -97,8 +98,10 @@ def upstream(settings, monkeypatch):
     monkeypatch.setattr(llmRoute, "_queue", llmRoute.LlmQueue())
     monkeypatch.setattr(llmRoute, "_warmup", llmRoute.LlmWarmup())
     monkeypatch.setattr(llmRoute, "_jobs", llmRoute.LlmJobs())
-    with patch("app.infrastructure.http.llm_client.get_settings", return_value=settings), \
-            patch("app.routers.llmRoute.get_settings", return_value=settings):
+    with (
+        patch("app.infrastructure.http.llm_client.get_settings", return_value=settings),
+        patch("app.routers.llmRoute.get_settings", return_value=settings),
+    ):
         yield fake
 
 
@@ -126,7 +129,9 @@ class TestAuth:
         assert client_no_auth.get("/llm/health").status_code == 401
         assert upstream.requests == []
 
-    @pytest.mark.parametrize("profiles", [("trem:file_editor",), ("trem:airline_company",), ("trem:linkedin_scraper",)])
+    @pytest.mark.parametrize(
+        "profiles", [("trem:file_editor",), ("trem:airline_company",), ("trem:linkedin_scraper",)]
+    )
     @pytest.mark.parametrize(
         "method,path",
         [
@@ -210,9 +215,7 @@ class TestSanitize:
 class TestErrors:
     @pytest.mark.parametrize("upstream_status, expected", [(400, 400), (401, 502), (500, 502)])
     def test_upstream_status(self, client, upstream, upstream_status, expected):
-        upstream.handler = lambda r: httpx.Response(
-            upstream_status, json={"error": {"message": "bad field"}}
-        )
+        upstream.handler = lambda r: httpx.Response(upstream_status, json={"error": {"message": "bad field"}})
         response = client.post("/llm/v1/chat/completions", json=CHAT)
         assert response.status_code == expected
         if expected == 400:
@@ -296,9 +299,7 @@ class TestLogs:
             200,
             json={
                 **COMPLETION,
-                "choices": [
-                    {"message": {"content": SENTINEL, "reasoning_content": SENTINEL}}
-                ],
+                "choices": [{"message": {"content": SENTINEL, "reasoning_content": SENTINEL}}],
             },
         )
         caplog.set_level(logging.DEBUG)
@@ -347,9 +348,7 @@ class TestWarmup:
         assert response.status_code == 200
         assert upstream.props_calls == 1
 
-    async def test_sleeping_model_answers_warming_up_and_wakes_once(
-        self, async_client, upstream
-    ):
+    async def test_sleeping_model_answers_warming_up_and_wakes_once(self, async_client, upstream):
         upstream.sleeping = True
         release = asyncio.Event()
 
@@ -472,17 +471,13 @@ class TestJobs:
         assert upstream.last_body()["max_tokens"] == 2048
 
     async def test_upstream_error_fails_job(self, async_client, upstream):
-        upstream.handler = lambda r: httpx.Response(
-            400, json={"error": {"message": "context too long"}}
-        )
+        upstream.handler = lambda r: httpx.Response(400, json={"error": {"message": "context too long"}})
         job_id = (await async_client.post("/llm/jobs", json=CHAT)).json()["job_id"]
         await _finish_jobs()
         body = (await async_client.get(f"/llm/jobs/{job_id}")).json()
         assert body == {"job_id": job_id, "status": "failed", "error": "context too long"}
 
-    async def test_unexpected_error_fails_job_without_content(
-        self, async_client, upstream, caplog
-    ):
+    async def test_unexpected_error_fails_job_without_content(self, async_client, upstream, caplog):
         upstream.handler = lambda r: httpx.Response(200, text=SENTINEL)  # not JSON
         caplog.set_level(logging.DEBUG)
         job_id = (await async_client.post("/llm/jobs", json=CHAT)).json()["job_id"]

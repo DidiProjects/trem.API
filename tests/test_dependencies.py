@@ -4,6 +4,7 @@ Testes de app/api/v1/dependencies.py — o portão de autorização da API.
 Os tokens são assinados pela chave de teste que a suíte faz passar pelo authentik
 (tests/authentik_tokens.py); as contas vão para o SQLite da suíte.
 """
+
 import pytest
 from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient

@@ -7,6 +7,7 @@ códigos de status e headers.
 
 As rotas de imagem rodam contra o Pillow de verdade, porque é barato.
 """
+
 import io
 from unittest.mock import patch
 
@@ -31,39 +32,30 @@ def _upload(name, content=b"conteudo-binario-falso", mime="application/octet-str
 # /movie
 # ---------------------------------------------------------------------------
 
+
 class TestMovieCut:
     def test_success_returns_video(self, client):
         with patch("app.routers.videoRoute.cut_video") as cut:
             cut.return_value = "saida.mp4"
-            response = client.post(
-                "/movie/cut", files=_upload("filme.mp4"), data={"start": 0, "end": 5}
-            )
+            response = client.post("/movie/cut", files=_upload("filme.mp4"), data={"start": 0, "end": 5})
         assert response.status_code == 200
         assert response.headers["content-type"] == "video/mp4"
 
     def test_output_filename_is_derived_from_input(self, client):
         with patch("app.routers.videoRoute.cut_video"):
-            response = client.post(
-                "/movie/cut", files=_upload("ferias.mp4"), data={"start": 0, "end": 5}
-            )
+            response = client.post("/movie/cut", files=_upload("ferias.mp4"), data={"start": 0, "end": 5})
         assert "ferias_recorte.mp4" in response.headers["content-disposition"]
 
     def test_unsupported_extension_returns_400(self, client):
-        response = client.post(
-            "/movie/cut", files=_upload("arquivo.txt"), data={"start": 0, "end": 5}
-        )
+        response = client.post("/movie/cut", files=_upload("arquivo.txt"), data={"start": 0, "end": 5})
         assert response.status_code == 400
 
     def test_end_before_start_returns_400(self, client):
-        response = client.post(
-            "/movie/cut", files=_upload("filme.mp4"), data={"start": 10, "end": 5}
-        )
+        response = client.post("/movie/cut", files=_upload("filme.mp4"), data={"start": 10, "end": 5})
         assert response.status_code == 400
 
     def test_negative_start_returns_400(self, client):
-        response = client.post(
-            "/movie/cut", files=_upload("filme.mp4"), data={"start": -1, "end": 5}
-        )
+        response = client.post("/movie/cut", files=_upload("filme.mp4"), data={"start": -1, "end": 5})
         assert response.status_code == 400
 
     def test_missing_times_returns_422(self, client):
@@ -73,29 +65,22 @@ class TestMovieCut:
     def test_service_error_propagates_status(self, client):
         with patch("app.routers.videoRoute.cut_video") as cut:
             cut.side_effect = VideoServiceError("ffmpeg falhou", status_code=500)
-            response = client.post(
-                "/movie/cut", files=_upload("filme.mp4"), data={"start": 0, "end": 5}
-            )
+            response = client.post("/movie/cut", files=_upload("filme.mp4"), data={"start": 0, "end": 5})
         assert response.status_code == 500
 
     def test_requires_authentication(self, client_no_auth):
-        response = client_no_auth.post(
-            "/movie/cut", files=_upload("filme.mp4"), data={"start": 0, "end": 5}
-        )
+        response = client_no_auth.post("/movie/cut", files=_upload("filme.mp4"), data={"start": 0, "end": 5})
         assert response.status_code == 401
 
     def test_requires_file_editor_profile(self, client_airline):
-        response = client_airline.post(
-            "/movie/cut", files=_upload("filme.mp4"), data={"start": 0, "end": 5}
-        )
+        response = client_airline.post("/movie/cut", files=_upload("filme.mp4"), data={"start": 0, "end": 5})
         assert response.status_code == 403
+
 
 class TestAudioCut:
     def test_success_returns_audio(self, client):
         with patch("app.routers.audioRoute.cut_audio"):
-            response = client.post(
-                "/audio/cut", files=_upload("musica.mp3"), data={"start": 0, "end": 10}
-            )
+            response = client.post("/audio/cut", files=_upload("musica.mp3"), data={"start": 0, "end": 10})
         assert response.status_code == 200
         assert response.headers["content-type"] == "audio/mpeg"
 
@@ -110,24 +95,18 @@ class TestAudioCut:
     )
     def test_media_type_matches_extension(self, client, filename, expected):
         with patch("app.routers.audioRoute.cut_audio"):
-            response = client.post(
-                "/audio/cut", files=_upload(filename), data={"start": 0, "end": 10}
-            )
+            response = client.post("/audio/cut", files=_upload(filename), data={"start": 0, "end": 10})
         assert response.headers["content-type"] == expected
 
     def test_video_extension_is_rejected(self, client):
         """/audio/cut só aceita áudio — vídeo tem rota própria."""
-        response = client.post(
-            "/audio/cut", files=_upload("filme.mp4"), data={"start": 0, "end": 10}
-        )
+        response = client.post("/audio/cut", files=_upload("filme.mp4"), data={"start": 0, "end": 10})
         assert response.status_code == 400
 
     def test_service_error_propagates_status(self, client):
         with patch("app.routers.audioRoute.cut_audio") as cut:
             cut.side_effect = AudioServiceError("falhou", status_code=500)
-            response = client.post(
-                "/audio/cut", files=_upload("musica.mp3"), data={"start": 0, "end": 10}
-            )
+            response = client.post("/audio/cut", files=_upload("musica.mp3"), data={"start": 0, "end": 10})
         assert response.status_code == 500
 
     def test_requires_file_editor_profile(self, client_airline):
@@ -140,6 +119,7 @@ class TestAudioCut:
 # ---------------------------------------------------------------------------
 # /image
 # ---------------------------------------------------------------------------
+
 
 class TestImageToPdf:
     def test_single_layout_returns_pdf(self, client, sample_png_bytes):
@@ -192,9 +172,7 @@ class TestImageToPdf:
         assert response.status_code == 400
 
     @pytest.mark.parametrize("per_page", [0, 10])
-    def test_images_per_page_out_of_range_returns_400(
-        self, client, sample_png_bytes, per_page
-    ):
+    def test_images_per_page_out_of_range_returns_400(self, client, sample_png_bytes, per_page):
         response = client.post(
             "/image/to-pdf",
             files=[("files", ("a.png", io.BytesIO(sample_png_bytes), "image/png"))],
@@ -383,13 +361,12 @@ class TestImageCompress:
 # /support
 # ---------------------------------------------------------------------------
 
+
 class TestSupportFeedback:
     @pytest.mark.parametrize("tipo", ["suggestion", "bug", "other"])
     def test_accepts_each_valid_type(self, client, tipo):
         with patch("app.routers.supportRoute.send_feedback_email", return_value=True):
-            response = client.post(
-                "/support/feedback", data={"type": tipo, "message": "minha mensagem"}
-            )
+            response = client.post("/support/feedback", data={"type": tipo, "message": "minha mensagem"})
         assert response.status_code == 200
         assert response.json()["success"] is True
 
@@ -402,9 +379,7 @@ class TestSupportFeedback:
         assert send.call_args.kwargs["user_email"] == "eu@example.com"
 
     def test_invalid_type_returns_400(self, client):
-        response = client.post(
-            "/support/feedback", data={"type": "reclamacao", "message": "texto"}
-        )
+        response = client.post("/support/feedback", data={"type": "reclamacao", "message": "texto"})
         assert response.status_code == 400
 
     def test_missing_message_returns_422(self, client):
@@ -414,30 +389,21 @@ class TestSupportFeedback:
     def test_email_service_error_propagates_status(self, client):
         with patch("app.routers.supportRoute.send_feedback_email") as send:
             send.side_effect = EmailServiceError("SMTP fora do ar", status_code=503)
-            response = client.post(
-                "/support/feedback", data={"type": "bug", "message": "texto"}
-            )
+            response = client.post("/support/feedback", data={"type": "bug", "message": "texto"})
         assert response.status_code == 503
 
     def test_unexpected_error_returns_500(self, client):
         with patch("app.routers.supportRoute.send_feedback_email") as send:
             send.side_effect = RuntimeError("inesperado")
-            response = client.post(
-                "/support/feedback", data={"type": "bug", "message": "texto"}
-            )
+            response = client.post("/support/feedback", data={"type": "bug", "message": "texto"})
         assert response.status_code == 500
 
     def test_requires_authentication(self, client_no_auth):
-        response = client_no_auth.post(
-            "/support/feedback", data={"type": "bug", "message": "texto"}
-        )
+        response = client_no_auth.post("/support/feedback", data={"type": "bug", "message": "texto"})
         assert response.status_code == 401
 
     def test_any_authenticated_profile_is_allowed(self, client_airline):
         """Feedback não é exclusivo do file_editor."""
         with patch("app.routers.supportRoute.send_feedback_email", return_value=True):
-            response = client_airline.post(
-                "/support/feedback", data={"type": "bug", "message": "texto"}
-            )
+            response = client_airline.post("/support/feedback", data={"type": "bug", "message": "texto"})
         assert response.status_code == 200
-

@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import (
     Boolean,
@@ -24,7 +24,7 @@ from sqlalchemy.types import TIMESTAMP
 
 
 def _now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class Base(DeclarativeBase):
@@ -37,7 +37,12 @@ user_permissions = Table(
     "user_permissions",
     Base.metadata,
     Column("user_id", Uuid(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
-    Column("permission_id", Uuid(as_uuid=True), ForeignKey("permissions.id", ondelete="CASCADE"), primary_key=True),
+    Column(
+        "permission_id",
+        Uuid(as_uuid=True),
+        ForeignKey("permissions.id", ondelete="CASCADE"),
+        primary_key=True,
+    ),
     Column("granted_at", TIMESTAMP(timezone=True), nullable=False, default=_now, server_default=func.now()),
     Column("granted_by", Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True),
 )
@@ -45,8 +50,15 @@ user_permissions = Table(
 api_client_permissions = Table(
     "api_client_permissions",
     Base.metadata,
-    Column("client_id", Uuid(as_uuid=True), ForeignKey("api_clients.id", ondelete="CASCADE"), primary_key=True),
-    Column("permission_id", Uuid(as_uuid=True), ForeignKey("permissions.id", ondelete="CASCADE"), primary_key=True),
+    Column(
+        "client_id", Uuid(as_uuid=True), ForeignKey("api_clients.id", ondelete="CASCADE"), primary_key=True
+    ),
+    Column(
+        "permission_id",
+        Uuid(as_uuid=True),
+        ForeignKey("permissions.id", ondelete="CASCADE"),
+        primary_key=True,
+    ),
     Column("granted_at", TIMESTAMP(timezone=True), nullable=False, default=_now, server_default=func.now()),
 )
 
@@ -56,9 +68,7 @@ class ApplicationModel(Base):
 
     __tablename__ = "applications"
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     slug: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -66,7 +76,7 @@ class ApplicationModel(Base):
         TIMESTAMP(timezone=True), nullable=False, default=_now, server_default=func.now()
     )
 
-    permissions: Mapped[list["PermissionModel"]] = relationship(
+    permissions: Mapped[list[PermissionModel]] = relationship(
         "PermissionModel", back_populates="application", cascade="all, delete-orphan"
     )
 
@@ -76,13 +86,9 @@ class ApplicationModel(Base):
 
 class PermissionModel(Base):
     __tablename__ = "permissions"
-    __table_args__ = (
-        UniqueConstraint("application_id", "name", name="uq_permissions_application_id_name"),
-    )
+    __table_args__ = (UniqueConstraint("application_id", "name", name="uq_permissions_application_id_name"),)
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     application_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True),
         ForeignKey("applications.id", ondelete="CASCADE"),
@@ -94,7 +100,7 @@ class PermissionModel(Base):
         TIMESTAMP(timezone=True), nullable=False, default=_now, server_default=func.now()
     )
 
-    application: Mapped["ApplicationModel"] = relationship(
+    application: Mapped[ApplicationModel] = relationship(
         "ApplicationModel", back_populates="permissions", lazy="joined"
     )
 
@@ -113,12 +119,8 @@ class UserModel(Base):
 
     __tablename__ = "users"
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
-    username: Mapped[str] = mapped_column(
-        String(100), unique=True, nullable=False, index=True
-    )
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    username: Mapped[str] = mapped_column(String(100), unique=True, nullable=False, index=True)
     email: Mapped[str | None] = mapped_column(String(255), unique=True, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         TIMESTAMP(timezone=True), nullable=False, default=_now, server_default=func.now()
@@ -131,7 +133,7 @@ class UserModel(Base):
         server_default=func.now(),
     )
 
-    permissions: Mapped[list["PermissionModel"]] = relationship(
+    permissions: Mapped[list[PermissionModel]] = relationship(
         "PermissionModel",
         secondary=user_permissions,
         primaryjoin=lambda: UserModel.id == user_permissions.c.user_id,
@@ -157,27 +159,28 @@ class ApiClientModel(Base):
     __table_args__ = (
         # A name is unique among the active keys of one owner, and among active service keys.
         Index(
-            "uq_api_clients_owner_name", "user_id", "name", unique=True,
+            "uq_api_clients_owner_name",
+            "user_id",
+            "name",
+            unique=True,
             postgresql_where=text("user_id IS NOT NULL AND NOT revoked"),
             sqlite_where=text("user_id IS NOT NULL AND NOT revoked"),
         ),
         Index(
-            "uq_api_clients_service_name", "name", unique=True,
+            "uq_api_clients_service_name",
+            "name",
+            unique=True,
             postgresql_where=text("user_id IS NULL AND NOT revoked"),
             sqlite_where=text("user_id IS NULL AND NOT revoked"),
         ),
     )
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     name: Mapped[str] = mapped_column(String(100), nullable=False, index=True)
     # First characters of the key ("trem_xxxx"): enough to recognise it in a list.
     key_hint: Mapped[str | None] = mapped_column(String(12), nullable=True)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
-    key_hash: Mapped[str] = mapped_column(
-        String(64), unique=True, nullable=False, index=True
-    )
+    key_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
     user_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(as_uuid=True),
         ForeignKey("users.id", ondelete="CASCADE"),
@@ -187,22 +190,17 @@ class ApiClientModel(Base):
     revoked: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false", index=True
     )
-    last_used_at: Mapped[datetime | None] = mapped_column(
-        TIMESTAMP(timezone=True), nullable=True
-    )
+    last_used_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         TIMESTAMP(timezone=True), nullable=False, default=_now, server_default=func.now()
     )
 
-    permissions: Mapped[list["PermissionModel"]] = relationship(
+    permissions: Mapped[list[PermissionModel]] = relationship(
         "PermissionModel", secondary=api_client_permissions, lazy="selectin"
     )
 
     def __repr__(self) -> str:  # sem key_hash — é material sensível
-        return (
-            f"ApiClientModel(id={self.id!r}, name={self.name!r}, "
-            f"revoked={self.revoked!r})"
-        )
+        return f"ApiClientModel(id={self.id!r}, name={self.name!r}, revoked={self.revoked!r})"
 
 
 class HubServiceModel(Base):
@@ -232,7 +230,7 @@ class HubServiceModel(Base):
         TIMESTAMP(timezone=True), nullable=False, default=_now, onupdate=_now, server_default=func.now()
     )
 
-    permission: Mapped["PermissionModel"] = relationship("PermissionModel", lazy="joined")
+    permission: Mapped[PermissionModel] = relationship("PermissionModel", lazy="joined")
 
     @property
     def slug(self) -> str:

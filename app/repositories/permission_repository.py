@@ -1,4 +1,4 @@
-from typing import Iterable, Optional
+from collections.abc import Iterable
 
 from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -10,7 +10,6 @@ from app.repositories.user_repository import _as_uuid
 
 
 class PermissionRepository(BaseRepository):
-
     def __init__(self, session: AsyncSession):
         super().__init__(session)
 
@@ -22,17 +21,16 @@ class PermissionRepository(BaseRepository):
         result = await self._session.execute(
             select(PermissionModel)
             .join(ApplicationModel)
-            .where(or_(*(
-                and_(ApplicationModel.slug == app, PermissionModel.name == name)
-                for app, name in pairs
-            )))
+            .where(
+                or_(
+                    *(and_(ApplicationModel.slug == app, PermissionModel.name == name) for app, name in pairs)
+                )
+            )
         )
         return list(result.scalars().all())
 
-    async def get_application(self, slug: str) -> Optional[ApplicationModel]:
-        result = await self._session.execute(
-            select(ApplicationModel).where(ApplicationModel.slug == slug)
-        )
+    async def get_application(self, slug: str) -> ApplicationModel | None:
+        result = await self._session.execute(select(ApplicationModel).where(ApplicationModel.slug == slug))
         return result.scalar_one_or_none()
 
     async def list_applications(self) -> list[ApplicationModel]:
@@ -47,13 +45,15 @@ class PermissionRepository(BaseRepository):
         )
         return list(result.scalars().all())
 
-    async def create_application(self, slug: str, name: str, description: Optional[str]) -> ApplicationModel:
+    async def create_application(self, slug: str, name: str, description: str | None) -> ApplicationModel:
         application = ApplicationModel(slug=slug, name=name, description=description)
         self._session.add(application)
         await self._session.flush()
         return application
 
-    async def create_permission(self, application: ApplicationModel, name: str, description: Optional[str]) -> PermissionModel:
+    async def create_permission(
+        self, application: ApplicationModel, name: str, description: str | None
+    ) -> PermissionModel:
         permission = PermissionModel(application=application, name=name, description=description)
         self._session.add(permission)
         await self._session.flush()
@@ -67,7 +67,5 @@ class PermissionRepository(BaseRepository):
         ids = [i for i in (_as_uuid(p) for p in permission_ids) if i]
         if not ids:
             return []
-        result = await self._session.execute(
-            select(PermissionModel).where(PermissionModel.id.in_(ids))
-        )
+        result = await self._session.execute(select(PermissionModel).where(PermissionModel.id.in_(ids)))
         return list(result.scalars().all())

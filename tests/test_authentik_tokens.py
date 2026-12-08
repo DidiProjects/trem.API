@@ -1,4 +1,5 @@
 """Bearer tokens from authentik (trem.AUTH), the only login, against the suite's SQLite."""
+
 import time
 import urllib.error
 from types import SimpleNamespace
@@ -25,8 +26,14 @@ _other_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
 def token(key=_key, **overrides) -> str:
     now = int(time.time())
     claims = {
-        "iss": ISSUER, "aud": "trem", "sub": "hashed-ana", "iat": now, "exp": now + 600,
-        "preferred_username": "ana", "email": "ana@example.com", "amr": ["pwd"],
+        "iss": ISSUER,
+        "aud": "trem",
+        "sub": "hashed-ana",
+        "iat": now,
+        "exp": now + 600,
+        "preferred_username": "ana",
+        "email": "ana@example.com",
+        "amr": ["pwd"],
         "groups": ["trem:ai", "hub:didiflix", "authentik Admins"],
     }
     claims.update(overrides)
@@ -98,7 +105,10 @@ class TestAuthentikToken:
         [user] = await _users(ctx.session)
         await ctx.session.refresh(user, ["permissions"])
         assert sorted(p.key for p in user.permissions) == ["trem:ai", "trem:file_editor"]
-        assert (await ApiClientService(ctx.session).authenticate(key)).permissions == ["trem:ai", "trem:file_editor"]
+        assert (await ApiClientService(ctx.session).authenticate(key)).permissions == [
+            "trem:ai",
+            "trem:file_editor",
+        ]
 
         # Out of a group in authentik: the key loses it with the owner's next call.
         http(token(groups=["trem:ai"])).get("/me")

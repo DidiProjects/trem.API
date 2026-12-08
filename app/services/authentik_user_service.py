@@ -1,4 +1,5 @@
 """The trem.API user behind an authentik token, with the permissions the token carries."""
+
 import re
 
 from sqlalchemy.exc import IntegrityError
@@ -35,7 +36,9 @@ class AuthentikUserService:
         username = claims.get("preferred_username")
         if not isinstance(username, str) or not username.strip():
             raise TokenInvalidError()
-        user = await self._users.get_by_username(username) or await self._create(username, claims.get("email"))
+        user = await self._users.get_by_username(username) or await self._create(
+            username, claims.get("email")
+        )
         stored = set(user.permissions)
 
         user.permissions = _permissions_of(claims.get("groups"))

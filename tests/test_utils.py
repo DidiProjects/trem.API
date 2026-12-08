@@ -1,14 +1,9 @@
 import pytest
 from fastapi import HTTPException
-from app.utils.filename import safe_filename, get_output_filename
+
+from app.utils.filename import get_output_filename, safe_filename
 from app.utils.pagination import parse_page_ranges
-from app.utils.security import (
-    validate_file_type,
-    validate_file_size,
-    get_file_hash,
-    MAGIC_BYTES,
-    MAX_SIZES
-)
+from app.utils.security import MAGIC_BYTES, MAX_SIZES, get_file_hash, validate_file_size, validate_file_type
 
 
 class TestSafeFilename:

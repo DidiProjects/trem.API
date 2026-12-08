@@ -2,6 +2,7 @@
 /scrapers/linkedin: authorization, owner propagation and error mapping, with the orchestrator
 replaced by httpx.MockTransport.
 """
+
 import json
 from unittest.mock import patch
 
@@ -75,7 +76,11 @@ ROUTES = [
     ("get", f"{PREFIX}/jobs/{JOB_ID}", {}),
     ("patch", f"{PREFIX}/jobs/{JOB_ID}", {"json": {"name": "x"}}),
     ("delete", f"{PREFIX}/jobs/{JOB_ID}", {}),
-    ("put", f"{PREFIX}/jobs/{JOB_ID}/cv", {"files": {"file": ("cv.docx", b"PK\x03\x04", "application/octet-stream")}}),
+    (
+        "put",
+        f"{PREFIX}/jobs/{JOB_ID}/cv",
+        {"files": {"file": ("cv.docx", b"PK\x03\x04", "application/octet-stream")}},
+    ),
     ("post", f"{PREFIX}/jobs/{JOB_ID}/pause", {}),
     ("post", f"{PREFIX}/jobs/{JOB_ID}/resume", {}),
     ("post", f"{PREFIX}/jobs/{JOB_ID}/run", {}),
@@ -136,7 +141,9 @@ class TestForwarding:
     @pytest.mark.parametrize("method,path,kwargs", ROUTES)
     def test_each_route_reaches_the_same_path_upstream(self, client, orchestrator, method, path, kwargs):
         orchestrator.handler = lambda request: (
-            httpx.Response(204) if request.method in ("DELETE", "PUT") else httpx.Response(200, json={"ok": True})
+            httpx.Response(204)
+            if request.method in ("DELETE", "PUT")
+            else httpx.Response(200, json={"ok": True})
         )
         assert getattr(client, method)(path, **kwargs).status_code < 300
         sent = orchestrator.requests[-1]
@@ -154,7 +161,8 @@ class TestForwarding:
     def test_cv_goes_up_as_raw_bytes(self, client, orchestrator):
         orchestrator.handler = lambda request: httpx.Response(204)
         response = client.put(
-            f"{PREFIX}/jobs/{JOB_ID}/cv", files={"file": ("cv.docx", b"PK\x03\x04docx-bytes", "application/x-docx")}
+            f"{PREFIX}/jobs/{JOB_ID}/cv",
+            files={"file": ("cv.docx", b"PK\x03\x04docx-bytes", "application/x-docx")},
         )
         assert response.status_code == 204
         sent = orchestrator.requests[-1]
@@ -163,7 +171,8 @@ class TestForwarding:
 
     def test_oversized_cv_is_rejected_before_the_orchestrator(self, client, orchestrator):
         response = client.put(
-            f"{PREFIX}/jobs/{JOB_ID}/cv", files={"file": ("cv.docx", b"x" * (2 * 1024 * 1024 + 1), "application/x-docx")}
+            f"{PREFIX}/jobs/{JOB_ID}/cv",
+            files={"file": ("cv.docx", b"x" * (2 * 1024 * 1024 + 1), "application/x-docx")},
         )
         assert response.status_code == 413
         assert orchestrator.requests == []
@@ -183,13 +192,17 @@ class TestForwarding:
 class TestErrors:
     @pytest.mark.parametrize("status", [400, 404, 409, 413, 422])
     def test_caller_errors_pass_through_with_detail(self, client, orchestrator, status):
-        orchestrator.handler = lambda request: httpx.Response(status, json={"detail": "At most 3 jobs per user"})
+        orchestrator.handler = lambda request: httpx.Response(
+            status, json={"detail": "At most 3 jobs per user"}
+        )
         response = client.post(f"{PREFIX}/jobs", json={})
         assert response.status_code == status
         assert response.json()["detail"] == "At most 3 jobs per user"
 
     def test_validation_detail_list_passes_through(self, client, orchestrator):
-        detail = [{"loc": ["body", "notify_to"], "msg": "value is not a valid email address", "type": "value_error"}]
+        detail = [
+            {"loc": ["body", "notify_to"], "msg": "value is not a valid email address", "type": "value_error"}
+        ]
         orchestrator.handler = lambda request: httpx.Response(422, json={"detail": detail})
         assert client.post(f"{PREFIX}/jobs", json={}).json()["detail"] == detail
 
@@ -205,10 +218,13 @@ class TestErrors:
         response = client.get(f"{PREFIX}/jobs/{JOB_ID}")
         assert (response.status_code, response.json()["detail"]) == (404, "Request rejected")
 
-    @pytest.mark.parametrize("error,expected", [
-        (httpx.ConnectError("refused"), 503),
-        (httpx.ReadTimeout("slow"), 504),
-    ])
+    @pytest.mark.parametrize(
+        "error,expected",
+        [
+            (httpx.ConnectError("refused"), 503),
+            (httpx.ReadTimeout("slow"), 504),
+        ],
+    )
     def test_transport_errors(self, client, orchestrator, error, expected):
         def handler(request):
             raise error

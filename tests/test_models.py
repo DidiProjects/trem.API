@@ -4,16 +4,17 @@ Testes dos modelos ORM contra o SQLite da suíte.
 Cobrem o que é fácil de quebrar numa migration: defaults, unicidade,
 cascade e os índices declarados.
 """
+
 import uuid
 
 import pytest
-from sqlalchemy import inspect, select
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from app.domain.entities.permission import TremPermission
 from app.infrastructure.database.models import (
-    Base,
     ApplicationModel,
+    Base,
     PermissionModel,
     UserModel,
     user_permissions,
@@ -42,11 +43,7 @@ class TestMetadata:
         }
 
     def test_user_lookup_columns_are_indexed(self):
-        indexed = {
-            col.name
-            for index in Base.metadata.tables["users"].indexes
-            for col in index.columns
-        }
+        indexed = {col.name for index in Base.metadata.tables["users"].indexes for col in index.columns}
         assert "username" in indexed
 
 
@@ -63,6 +60,7 @@ class TestUserDefaults:
         await db_session.flush()
         assert user.created_at is not None
         assert user.updated_at is not None
+
 
 class TestUserConstraints:
     async def test_username_is_unique(self, db_session, seeded_permissions):
@@ -150,9 +148,7 @@ class TestPermissionConstraints:
         with pytest.raises(IntegrityError):
             await db_session.flush()
 
-    async def test_deleting_application_deletes_its_permissions_and_grants(
-        self, db_session, persisted_user
-    ):
+    async def test_deleting_application_deletes_its_permissions_and_grants(self, db_session, persisted_user):
         await db_session.delete(await self._trem(db_session))
         await db_session.flush()
         assert (await db_session.execute(select(PermissionModel))).scalars().all() == []

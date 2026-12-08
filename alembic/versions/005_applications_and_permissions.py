@@ -21,15 +21,16 @@ Revises: 004
 Create Date: 2026-11-16 00:00:00.000000
 
 """
-from typing import Sequence, Union
+
+from collections.abc import Sequence
 
 import sqlalchemy as sa
 from alembic import op
 
 revision: str = "005"
-down_revision: Union[str, None] = "004"
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | None = "004"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 _PROFILES = ("file_editor", "airline_company", "ai", "linkedin_scraper")
 
@@ -59,8 +60,12 @@ def upgrade() -> None:
     op.execute("UPDATE permissions SET application_id = (SELECT id FROM applications WHERE slug = 'trem')")
     op.alter_column("permissions", "application_id", nullable=False)
     op.create_foreign_key(
-        "permissions_application_id_fkey", "permissions", "applications",
-        ["application_id"], ["id"], ondelete="CASCADE",
+        "permissions_application_id_fkey",
+        "permissions",
+        "applications",
+        ["application_id"],
+        ["id"],
+        ondelete="CASCADE",
     )
     op.create_unique_constraint(
         "uq_permissions_application_id_name", "permissions", ["application_id", "name"]
@@ -79,17 +84,18 @@ def upgrade() -> None:
         op.alter_column(new, "profile_id", new_column_name="permission_id")
         op.execute(f"ALTER INDEX {old}_pkey RENAME TO {new}_pkey")
         op.execute(f"ALTER TABLE {new} RENAME CONSTRAINT {old}_{owner}_fkey TO {new}_{owner}_fkey")
-        op.execute(
-            f"ALTER TABLE {new} RENAME CONSTRAINT {old}_profile_id_fkey TO {new}_permission_id_fkey"
-        )
+        op.execute(f"ALTER TABLE {new} RENAME CONSTRAINT {old}_profile_id_fkey TO {new}_permission_id_fkey")
         op.add_column(
             new,
-            sa.Column("granted_at", sa.TIMESTAMP(timezone=True), nullable=False, server_default=sa.func.now()),
+            sa.Column(
+                "granted_at", sa.TIMESTAMP(timezone=True), nullable=False, server_default=sa.func.now()
+            ),
         )
     op.add_column(
         "user_permissions",
         sa.Column(
-            "granted_by", sa.Uuid(as_uuid=True),
+            "granted_by",
+            sa.Uuid(as_uuid=True),
             sa.ForeignKey("users.id", ondelete="SET NULL", name="user_permissions_granted_by_fkey"),
             nullable=True,
         ),
@@ -114,9 +120,7 @@ def downgrade() -> None:
         ("api_client_profiles", "api_client_permissions", "client_id"),
     ):
         op.drop_column(new, "granted_at")
-        op.execute(
-            f"ALTER TABLE {new} RENAME CONSTRAINT {new}_permission_id_fkey TO {old}_profile_id_fkey"
-        )
+        op.execute(f"ALTER TABLE {new} RENAME CONSTRAINT {new}_permission_id_fkey TO {old}_profile_id_fkey")
         op.execute(f"ALTER TABLE {new} RENAME CONSTRAINT {new}_{owner}_fkey TO {old}_{owner}_fkey")
         op.execute(f"ALTER INDEX {new}_pkey RENAME TO {old}_pkey")
         op.alter_column(new, "permission_id", new_column_name="profile_id")
